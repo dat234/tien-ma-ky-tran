@@ -50,7 +50,7 @@ function topbar(title, back = true) {
   return `<header class="top">
     ${back ? `<button data-act="home">${ico('home', 'sm')} Về làng</button>` : ''}
     ${back ? '' : `<button class="account" data-act="rename" title="Đổi tên tài khoản">👤 ${playerName()} ✎</button>
-      <span class="utils"><button data-act="cloud" title="Lưu đám mây / chuyển dữ liệu sang máy khác">☁</button><button data-act="switch" title="Đổi tài khoản">⇄</button><button data-act="story" title="Sử ký — đọc lại cốt truyện">📖</button><button data-act="help" title="Cách chơi">?</button><button data-act="sound" title="Âm thanh">${S.sound ? '🔊' : '🔇'}</button></span>`}
+      <span class="utils"><button data-act="cloud" title="Lưu đám mây / chuyển dữ liệu sang máy khác">☁</button><button data-act="switch" title="Đổi tài khoản">⇄</button><button data-act="story" title="Sử ký — đọc lại cốt truyện">📖</button><button data-act="help" title="Cách chơi">?</button><button data-act="sound" title="Âm thanh">${S.sound ? '🔊' : '🔇'}</button><button data-act="fxlite" title="Hiệu ứng gọn: ít hiệu ứng, nhẹ máy">${fxLiteWanted() ? '🍃' : '✨'}</button></span>`}
     <h2>${title}</h2>
     <div class="res">
       <span class="lvl">Lv ${S.level}<span class="xp"><i style="width:${S.level >= MAX_LEVEL ? 100 : Math.min(100, S.exp / need * 100)}%"></i></span><small>${S.level >= MAX_LEVEL ? 'Tối đa' : `${fmt(S.exp)}/${fmt(need)} EXP`}</small></span>
@@ -213,6 +213,7 @@ function villageScreen() {
     story: storyBook, quests: () => questScreen(S.map), world: worldScreen, heroes: heroScreen, bag: bagScreen, shop: shopScreen, help: helpModal, rename: renameModal, chief: chiefModal, codex: codexScreen, switch: titleScreen, admin: adminScreen, modes: modesScreen, team: () => formationScreen(),
     hunt: () => huntMenu(),
     sound: () => { S.sound = !S.sound; save(); villageScreen(); },
+    fxlite: () => { S.fxLite = !fxLiteWanted(); FX.lite = S.fxLite; save(); villageScreen(); toast(S.fxLite ? '🍃 Hiệu ứng gọn: bật (nhẹ máy, bàn cờ thoáng hơn)' : '✨ Hiệu ứng đầy đủ'); },
     cloud: () => cloudModal(villageScreen),
     daily: () => dailyScreen(),
   });

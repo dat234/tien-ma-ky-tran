@@ -18,6 +18,7 @@ function haloSprite(color) {
   const g = c.getContext('2d'), gr = g.createRadialGradient(40, 40, 5, 40, 40, 40);
   gr.addColorStop(0, color); gr.addColorStop(1, 'transparent'); g.fillStyle = gr; g.fillRect(0, 0, 80, 80);
   halos.set(color, c);
+  const img = new Image(); img.onload = () => halos.set(color, img); img.src = c.toDataURL();
   return c;
 }
 class Board {

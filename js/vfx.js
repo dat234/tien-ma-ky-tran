@@ -37,6 +37,7 @@ const VFX = (() => {
     gr.addColorStop(0, color); gr.addColorStop(0.35, color + 'aa'); gr.addColorStop(1, color + '00');
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     glows.set(color, c);
+    const img = new Image(); img.onload = () => glows.set(color, img); img.src = c.toDataURL();   // ảnh thường không bị xóa khi mất ngữ cảnh đồ họa
     return c;
   }
   /* Ngân sách vệt sáng mỗi khung hình: máy yếu (FX.lite) vẽ ít hơn để không giật. */
@@ -81,6 +82,7 @@ const VFX = (() => {
     gr.addColorStop(0, '#05010eaa'); gr.addColorStop(0.7, '#05010ef4'); gr.addColorStop(1, color);
     g.fillStyle = gr; g.fillRect(0, 0, 320, 200);
     dims.set(color, c);
+    const img = new Image(); img.onload = () => dims.set(color, img); img.src = c.toDataURL();   // ảnh thường không bị xóa khi mất ngữ cảnh đồ họa
     return c;
   }
   let holes = [];
@@ -1235,6 +1237,7 @@ const VFX = (() => {
     sound(caster.el, lv);
     if (!side.player && clock() < stage.until && prio < stage.prio) return;   // quái không chen ngang chiêu lớn hơn: chỉ nghe tiếng
     if (FX.lite && !side.player && lv < 3) return;                       // máy yếu: bỏ màn diễn chiêu thường của quái
+    if (fxLiteWanted() && (!side.player || lv < 3)) { mini(c, lv); return; }   // hiệu ứng gọn: chỉ đại chiêu của mình mới diễn cả màn
     const old = stage.id;
     FX.items = FX.items.filter(it => it.cast == null || it.cast !== old);
     castId++; stage = { id: castId, prio, until: 0 };

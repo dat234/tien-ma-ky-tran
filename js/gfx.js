@@ -120,7 +120,25 @@ function buildSprites() {
   sprites['3'] = makeSprite(drawGold);
   sprites['4'] = makeSprite(drawBook);
 }
-const spriteURL = key => sprites[key].toDataURL();
+/* Canvas phụ có thể bị trình duyệt xóa trắng khi card đồ họa quá tải (mất ngữ cảnh 2D) — khi đó bàn cờ mất hết ô.
+   Vì vậy mỗi hình vẽ xong được chép sang ảnh thường (không bị xóa); trong lúc ảnh chưa tải xong thì dùng tạm canvas. */
+const spriteURLs = {};
+function stabilize(store, key, canvas) {
+  const url = canvas.toDataURL(), img = new Image();
+  img.onload = () => { store[key] = img; };
+  img.src = url;
+  return url;
+}
+const _buildSprites = buildSprites;
+buildSprites = function () {
+  _buildSprites();
+  for (const k of Object.keys(sprites)) spriteURLs[k] = stabilize(sprites, k, sprites[k]);
+};
+const spriteURL = key => spriteURLs[key] || sprites[key].toDataURL();
+
+/* Hiệu ứng gọn: người chơi tự bật, hoặc mặc định trên iPhone/iPad (máy yếu, dễ quá tải đồ họa). */
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const fxLiteWanted = () => typeof S !== 'undefined' && S && (S.fxLite != null ? S.fxLite : IS_IOS);
 
 /* ----- Lớp hiệu ứng toàn màn hình ----- */
 const FX = {
@@ -135,7 +153,8 @@ const FX = {
       const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
       // tự giảm chi tiết khi máy không kịp 40 khung/giây, tăng lại khi đã mượt
       this.avg += (Math.min(0.1, raw) - this.avg) * 0.05;
-      if (!this.lite && this.avg > 1 / 40) this.lite = true;
+      if (fxLiteWanted()) this.lite = true;
+      else if (!this.lite && this.avg > 1 / 40) this.lite = true;
       else if (this.lite && this.avg < 1 / 56) this.lite = false;
       this.frame++;
       this.update(dt);
