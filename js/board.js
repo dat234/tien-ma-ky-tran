@@ -204,6 +204,7 @@ class Board {
         g.cells.forEach(k => cells.add(k));
         const sp = this.specialFor(g, prefer);
         if (sp) creations.push(sp);
+        if (sp && sp.s === 'r' && this.isPlayer) typeof track === 'function' && track('rainbow');
       }
       await this.clear(cells, { ...ctx, combo }, creations);
       combo++;

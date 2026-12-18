@@ -199,7 +199,7 @@ function villageScreen() {
     card = `<small>NHIỆM VỤ CHÍNH</small><h3>${next.q.name}</h3><p>Ở ${next.a.name}.</p><button class="gold" data-act="world">${ico('world', 'sm')} Đến ${next.a.name}</button>`;
   }
   const order = S.team.length === 3 ? [S.team[1], S.team[0], S.team[2]] : S.team.length === 2 ? [S.team[0], S.team[1]] : S.team;
-  const dock = [['quests', 'quest', 'Bản đồ khu'], ['hunt', 'hunt', 'Săn quái'], ['world', 'world', 'Thế giới'], ['modes', 'fight', 'Chế độ'], ['heroes', 'hero', 'Tướng'], ['team', 'auto', 'Đội hình'], ['bag', 'bag', 'Trang bị'], ['codex', 'help', 'Sổ đồ'], ['shop', 'shop', 'Cửa hàng'], ...(S.admin ? [['admin', 'lock', 'Admin']] : [])];
+  const dock = [['quests', 'quest', 'Bản đồ khu'], ['hunt', 'hunt', 'Săn quái'], ['world', 'world', 'Thế giới'], ['modes', 'fight', 'Chế độ'], ['heroes', 'hero', 'Tướng'], ['team', 'auto', 'Đội hình'], ['bag', 'bag', 'Trang bị'], ['daily', 'daily', 'Hằng ngày'], ['codex', 'help', 'Sổ đồ'], ['shop', 'shop', 'Cửa hàng'], ...(S.admin ? [['admin', 'lock', 'Admin']] : [])];
   screen(`<div class="hubscreen" style="background-image:url('${sceneArt(area.id)}')">
       ${topbar(`${area.village} <small>· ${area.name} ${done}/10</small>`, false)}
       <div class="hubstage">
@@ -207,13 +207,14 @@ function villageScreen() {
         <div class="standing"><figure class="chief" data-act="chief">${waiting.length ? '<mark>❓</mark>' : offered.length ? '<mark>❗</mark>' : ''}
           <img src="${chiefArt(area.id)}" alt="${CHIEFS[area.id]}"><figcaption><b>${CHIEFS[area.id]}</b><small>${waiting.length ? 'Chờ báo cáo' : 'Bấm để nói chuyện'}</small></figcaption></figure>${order.map(id => { const h = HEROES[id], st = heroStats(id); return `<figure class="${id === S.team[0] ? 'lead' : ''}" data-act="heroes">
           <img src="${heroFull(id, wornBy(id))}" alt="${h.name}"><figcaption><b>${h.name}</b><small>Lv ${S.level} · ❤ ${fmt(st.hp)} · ⚔ ${fmt(st.atk)}</small></figcaption></figure>`; }).join('')}</div>
-        <nav class="dock">${dock.map(([act, icon, label]) => `<button data-act="${act}">${ico(icon, 'lg')}<span>${label}</span></button>`).join('')}</nav>
+        <nav class="dock">${dock.map(([act, icon, label]) => `<button data-act="${act}">${ico(icon, 'lg')}<span>${label}</span>${act === 'daily' && dailyDot() ? '<mark class="dot"></mark>' : ''}</button>`).join('')}</nav>
       </div>
     </div>`, {
     story: storyBook, quests: () => questScreen(S.map), world: worldScreen, heroes: heroScreen, bag: bagScreen, shop: shopScreen, help: helpModal, rename: renameModal, chief: chiefModal, codex: codexScreen, switch: titleScreen, admin: adminScreen, modes: modesScreen, team: () => formationScreen(),
     hunt: () => startBattle(wildBattle(S.map, 'Săn quái'), villageScreen),
     sound: () => { S.sound = !S.sound; save(); villageScreen(); },
     cloud: () => cloudModal(villageScreen),
+    daily: () => dailyScreen(),
   });
   // Lần đầu đặt chân tới một vùng: chiếu đoạn mở đầu chương (đè lên mọi cửa sổ đang mở)
   storyOnce(`i${area.id}`, done => playIntro(area.id, done));
@@ -361,7 +362,7 @@ function bagScreen() {
     up: () => {
       const c = upgradeCost(it);
       if (S.stones[c.stone] < c.count || S.gold < c.gold) return toast(`Không đủ ${STONES[c.stone].name} hoặc vàng`);
-      S.stones[c.stone] -= c.count; S.gold -= c.gold; it.plus++; if (S.autoEquip !== false) autoEquip(); save(); SFX.upgrade(it.plus); bagScreen();
+      S.stones[c.stone] -= c.count; S.gold -= c.gold; it.plus++; typeof track === 'function' && track('upgrade'); if (S.autoEquip !== false) autoEquip(); save(); SFX.upgrade(it.plus); bagScreen();
       const r = document.querySelector('.detail .icon').getBoundingClientRect();
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
       FX.burst(x, y, TIERS[ITEMS[it.id].tier].color, 30 + it.plus * 12, 240 + it.plus * 20, 4);
@@ -390,6 +391,8 @@ function shopScreen() {
     <div class="tabs">${TIERS.slice(0, 6).map((t, i) => `<button class="${UI.shopTier === i ? 'on' : ''}" style="color:${t.color}" data-act="tier" data-t="${i}">${t.name} (Lv${t.lv})</button>`).join('')}</div>
     <div class="shop">
       ${STONES.map(stoneCard).join('')}
+      ${typeof POTIONS !== 'undefined' ? (ensureExtras(), Object.entries(POTIONS).map(([k, p]) => `<div class="panel good"><div class="icon t3" style="--tc:#c77dff"><b class="gem">${p.icon}</b></div><b>${p.name}</b><small>${p.desc}<br>Dùng trong trận (phím ${['hp', 'en', 'atk'].indexOf(k) + 4}) · Đang có ${S.potions[k]}</small>
+        <button class="gold" data-act="potion" data-k="${k}" data-n="1">Mua 1 · 🪙${fmt(potionPrice(k))}</button><button data-act="potion" data-k="${k}" data-n="5">Mua 5 · 🪙${fmt(potionPrice(k) * 5)}</button></div>`).join('')) : ''}
       ${goods.map(d => `<div class="panel good">${itemIcon(d.id)}<b style="color:${TIERS[d.tier].color}">${d.name}</b>
         <small>Lv ${lv} · Thường<br>${Object.entries(itemStats({ id: d.id, lv, q: 0, plus: 0, aff: {} })).map(([k, v]) => statLine(k, v)).join('<br>')}</small>
         <button class="gold" data-act="buy" data-id="${d.id}">🪙 ${fmt(price)}</button></div>`).join('')}
@@ -398,6 +401,7 @@ function shopScreen() {
     ...NAV,
     tier: d => { UI.shopTier = +d.t; shopScreen(); },
     heroshop: recruitScreen,
+    potion: d => { const n = +d.n, c = potionPrice(d.k) * n; if (S.gold < c) return toast('Không đủ vàng'); S.gold -= c; S.potions[d.k] += n; save(); shopScreen(); toast(`Đã mua ${n} ${POTIONS[d.k].name}`); },
     stone: d => {
       const st = STONES[+d.i], n = +d.n;
       if (S.gold < stonePrice(+d.i) * n) return toast('Không đủ vàng');

@@ -50,6 +50,8 @@ class Battle {
 
     this.buildDom(root);
     for (const side of [this.P, this.E]) side.board = new Board(side.canvas, (t, ctx) => this.onTally(side, t, ctx));
+    this.P.board.isPlayer = true;
+    if (typeof potionBar === 'function') potionBar(this);
     this.bindInput();
     Battle.cur = this;
     FX.clear();
@@ -71,6 +73,7 @@ class Battle {
   }
 
   destroy() {
+    clearInterval(this.potTimer);
     this.log.time = this.time;
     this.over = true;
     clearInterval(this.timer);
@@ -145,6 +148,7 @@ class Battle {
       const swapKey = ['q', 'w', 'e'].indexOf(e.key.toLowerCase());
       if (swapKey >= 0) this.swapTo(swapKey);
       else if (['1', '2', '3'].includes(e.key) && !this.paused && this.stun <= 0) this.cast(this.P, this.active(this.P), +e.key);
+      else if (['4', '5', '6'].includes(e.key) && typeof usePotion === 'function') usePotion(this, ['hp', 'en', 'atk'][+e.key - 4]);
       else if (e.key === 'a' || e.key === 'A') this.toggleAuto();
       else if (e.code === 'Space') { e.preventDefault(); this.togglePause(); }
     };
@@ -337,6 +341,7 @@ class Battle {
   /** Quy đổi các ô vừa ăn thành hiệu ứng. */
   onTally(side, t, ctx) {
     if (this.over) return;
+    if (side.player && ctx.combo === 4) typeof track === 'function' && track('combo');
     const actor = ctx.actor && ctx.actor.hp > 0 ? ctx.actor : this.active(side);
     const st = actor.stats;
     const chance = st.crit / 100 + this.buff(side, 'crit') + (ctx.critBonus || 0);
@@ -389,6 +394,7 @@ class Battle {
     if (side.player && this.rule && this.rule.type === 'noskill') return false;
     if (this.over || caster !== this.active(side) || caster.hp <= 0 || caster.energy < cost) return false;
     caster.energy -= cost;
+    if (side.player) typeof track === 'function' && track('cast');
     caster.castT = 1.2;
     side.ult = 3; side.ultMul = BALANCE.skillBoost[lv - 1];   // đòn của chiêu trong ~3 giây được cộng thêm sát thương
     const kit = kitOf(caster), sk = SKILLS[kit][lv - 1];

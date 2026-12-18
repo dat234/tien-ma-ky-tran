@@ -181,6 +181,9 @@ function heroStats(heroId, items = wornBy(heroId)) {
       for (const [id, v] of Object.entries(set.perks)) give(id, v);
     }
   }
+  // đột phá tướng: mỗi bậc +4% máu/công/giáp (tính cả đồ)
+  const asc = 1 + ((S.ascend && S.ascend[heroId]) || 0) * 0.04;
+  st.hp *= asc; st.atk *= asc; st.armor *= asc;
   st.lifesteal += perks.lifesteal || 0; st.dodge += perks.dodge || 0; st.skill += perks.skill || 0; st.goldPct += perks.greed || 0;
   st.perks = perks;
   if (st.crit > 100) { st.critDmg += st.crit - 100; st.crit = 100; }
@@ -405,6 +408,8 @@ function payOut(res) {
   res.gold = Math.round(res.gold); res.exp = Math.round(res.exp);
   S.gold += res.gold;
   res.stones.forEach((n, i) => { S.stones[i] += n; });
+  if (res.souls) S.souls = (S.souls || 0) + res.souls;
+  if (res.potions) { S.potions = S.potions || { hp: 0, en: 0, atk: 0 }; for (const [k, n] of Object.entries(res.potions)) S.potions[k] = (S.potions[k] || 0) + n; }
   res.items.forEach(addItem);
   res.levelUps = gainExp(res.exp);
   res.equipped = S.autoEquip !== false ? autoEquip() : 0;
@@ -430,7 +435,15 @@ function grantRewards(battle, board) {
       res.stones[rollStone(lv, r)] += randInt(lo, hi) + (r === 'normal' ? Math.floor(lv / 70) : more);
       if (r === 'boss' || (r === 'leader' && Math.random() < 0.5)) res.stones[rollStone(lv, r)] += 1 + more;   // thêm một viên loại khác
     }
+    // Hồn Tinh (đột phá tướng) và đan dược
+    const soul = { normal: [0.04, 1, 1], elite: [0.35, 1, 2], leader: [0.8, 2, 4], boss: [1, 4, 8] }[r];
+    if (Math.random() < soul[0]) res.souls = (res.souls || 0) + randInt(soul[1], soul[2]);
+    if (Math.random() < { normal: 0.08, elite: 0.25, leader: 0.5, boss: 0.8 }[r]) { res.potions = res.potions || { hp: 0, en: 0, atk: 0 }; res.potions[pick(['hp', 'hp', 'en', 'atk'])]++; }
+    typeof track === 'function' && track('kill_' + r);
   }
+  typeof track === 'function' && track('win');
+  if (res.souls) res.notes.push(`💠 +${res.souls} Hồn Tinh (dùng để đột phá tướng)`);
+  if (res.potions) res.notes.push(Object.entries(res.potions).filter(([, n]) => n).map(([k, n]) => `${POTIONS[k].icon} +${n} ${POTIONS[k].name}`).join(' · '));
   res.gold = (res.gold + board.gold) * teamBonus('goldPct');
   res.exp = (res.exp + board.exp) * expScale(lv) * teamBonus('expPct');
   const q = battle.quest;

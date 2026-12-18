@@ -62,6 +62,7 @@ function formationScreen(back = null, keep = false) {
     return `<div class="${cls} el-${h.el}" data-act="slot" data-i="${i}">
       <em>${i ? `Dự trận ${i + 1}` : 'Ra trận đầu'} · phím ${'QWE'[i]}</em>
       <div class="portrait xl"><img src="${heroArt(id)}" alt=""></div><b>${h.name}</b><small>${ELEMENTS[h.el].icon} ${h.title}<br>Lực chiến ${fmt(power(id))}</small>
+      ${ascLevel(id) ? `<small class="astars">${'✦'.repeat(ascLevel(id))}</small>` : ''}
       <div class="fgears">${Object.keys(SLOTS).map(k => mini(id, i, k)).join('')}</div>
       <span class="row">${wornBy(id).length ? `<button data-act="strip" data-id="${id}" title="Tháo hết đồ của ${h.name}">✕ Tháo hết</button>` : ''}${S.team.length > 1 ? `<button data-act="remove" data-i="${i}">Cho nghỉ</button>` : ''}</span></div>`;
   };
@@ -97,7 +98,7 @@ function formationScreen(back = null, keep = false) {
           <div class="froster">${shown.map(id => { const h = HEROES[id], at = S.team.indexOf(id); return `<button class="face el-${h.el} ${at >= 0 ? 'in' : ''}" data-act="put" data-id="${id}">
             <img src="${heroArt(id)}" alt=""><b>${h.name}</b><small>${ELEMENTS[h.el].icon} ${fmt(power(id))}</small>${h.stars ? `<small class="stars">${'★'.repeat(h.stars)}</small>` : ''}${at >= 0 ? `<i>${at + 1}</i>` : ''}</button>`; }).join('') || '<p>Chưa có tướng hệ này. Hãy chiêu mộ thêm.</p>'}</div>
         </div>
-        <div class="panel fequip">${gear}</div>
+        <div class="panel fequip">${hid ? ascendHTML(hid) : ''}${gear}</div>
       </div>
       ${info ? `<details class="panel fskills"><summary><b>Chiêu thức của ${info.name}</b> (bấm để xem thông số)</summary>${SKILLS[info.kit].map((s, i) => `<p>${ico(info.kit + (i + 1), 'skill-ico')}<b>${s.name}</b> (☯${SKILL_COST[i]}) — ${skillDesc(s)}${skillStatsHTML(s, i + 1, heroStats(info.id), S.level)}</p>`).join('')}</details>` : ''}
     </div>`, {
@@ -121,6 +122,7 @@ function formationScreen(back = null, keep = false) {
       if (ITEMS[it.id].tier >= 6) SFX.rare(3); else SFX.notes([660, 990], 70, 0.18);
       manual(); save(); redraw();
     },
+    ascend: d => { if (ascendHero(d.id)) redraw(); },
     forge: d => { UI.filter = F.gear; UI.selItem = +d.u; UI.hero = hid; bagScreen(); },
     remove: d => { S.team.splice(+d.i, 1); F.slot = S.team.length; changed(); },
     put: d => {
@@ -156,6 +158,7 @@ function heroScreen() {
         ${Object.keys(SLOTS).map(slotBtn).join('')}
         <img class="body" src="${heroFull(UI.hero, worn)}" alt="${h.name}">
         <p class="cp">${h.name} · Lực chiến <b>${fmt(power(UI.hero))}</b></p>
+        ${ascendHTML(UI.hero)}
       </div>
       <div class="panel">
         <b>Kho ${SLOTS[UI.slot].name.toLowerCase()}</b> <small>(${list.length} món)</small>
@@ -192,6 +195,7 @@ function heroScreen() {
       FX.burst(r.left + r.width / 2, r.top + r.height / 2, TIERS[ITEMS[pickIt.id].tier].color, 40, 260, 4);
     },
     formation: () => formationScreen(heroScreen),
+    ascend: d => { if (ascendHero(d.id)) heroScreen(); },
   });
 }
 

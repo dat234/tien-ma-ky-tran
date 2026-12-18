@@ -3,6 +3,16 @@
 Game ghép ngọc đối kháng 10x10 (tu tiên + ma pháp châu Âu). Mở `index.html` bằng Chrome/Edge là chơi được, không cần cài gì.
 Tiến trình lưu trong trình duyệt.
 
+## Mới thêm
+- **Đội hình & Trang bị chung một màn**: bấm đồ là mặc, nút ✕ tháo nhanh, xem ▲/▼ lực chiến.
+- **Hằng ngày**: điểm danh 7 ngày, 4 nhiệm vụ ngày + rương; **Thành tựu** nhiều mốc.
+- **Đột phá tướng** (✦ 0–10, mỗi bậc +4% máu/công/giáp) bằng 💠 Hồn Tinh rơi từ tinh anh / thống lĩnh / boss.
+- **Đan dược** dùng trong trận (phím 4 5 6): hồi máu, năng lượng, tăng công. Mua ở cửa hàng hoặc rơi từ quái.
+- **Kinh tế vàng** tăng theo hàm mũ: cuối game đồ Thánh/Chí Tôn hàng tỷ – chục tỷ.
+- **Auto** ưu tiên ghép 5 ô thẳng để tạo ô đa sắc.
+- **☁ Tài khoản**: đăng nhập Google + lưu đám mây (Firebase, xem `HUONG_DAN_DANG_NHAP.md`), hoặc mã chuyển dữ liệu giữa các máy.
+- Chơi trên điện thoại qua Wi-Fi nhà: chạy `ChoiTrenDienThoai.bat`.
+
 ## Luật chính
 - Hai bên đánh theo thời gian thực, mỗi bên một bàn cờ. Mỗi lúc chỉ một tướng đấu một quái.
 - Cấp tối đa 200, 10 bản đồ (Lv 1–199). Xong nhiệm vụ phải về báo trưởng làng mới nhận thưởng.
