@@ -1,5 +1,7 @@
 # Tiên Ma Kỳ Trận
 
+**▶ Chơi ngay (máy tính, iPhone, Android):** https://dat234.github.io/tien-ma-ky-tran/
+
 Game ghép ngọc đối kháng 10x10 (tu tiên + ma pháp châu Âu). Mở `index.html` bằng Chrome/Edge là chơi được, không cần cài gì.
 Tiến trình lưu trong trình duyệt.
 
