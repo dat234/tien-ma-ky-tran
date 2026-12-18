@@ -50,7 +50,7 @@ function topbar(title, back = true) {
   return `<header class="top">
     ${back ? `<button data-act="home">${ico('home', 'sm')} Về làng</button>` : ''}
     ${back ? '' : `<button class="account" data-act="rename" title="Đổi tên tài khoản">👤 ${playerName()} ✎</button>
-      <span class="utils"><button data-act="switch" title="Đổi tài khoản">⇄</button><button data-act="story" title="Sử ký — đọc lại cốt truyện">📖</button><button data-act="help" title="Cách chơi">?</button><button data-act="sound" title="Âm thanh">${S.sound ? '🔊' : '🔇'}</button></span>`}
+      <span class="utils"><button data-act="cloud" title="Lưu đám mây / chuyển dữ liệu sang máy khác">☁</button><button data-act="switch" title="Đổi tài khoản">⇄</button><button data-act="story" title="Sử ký — đọc lại cốt truyện">📖</button><button data-act="help" title="Cách chơi">?</button><button data-act="sound" title="Âm thanh">${S.sound ? '🔊' : '🔇'}</button></span>`}
     <h2>${title}</h2>
     <div class="res">
       <span class="lvl">Lv ${S.level}<span class="xp"><i style="width:${S.level >= MAX_LEVEL ? 100 : Math.min(100, S.exp / need * 100)}%"></i></span><small>${S.level >= MAX_LEVEL ? 'Tối đa' : `${fmt(S.exp)}/${fmt(need)} EXP`}</small></span>
@@ -94,9 +94,11 @@ function titleScreen() {
       <div class="col">
         <button class="big ${list.length ? '' : 'gold'}" data-act="new">＋ Tạo tài khoản mới</button>
         ${list.some(a => a.id === 'admin') ? '' : '<button class="big" data-act="admin">🛠 Tạo tài khoản Admin (mở hết)</button>'}
+        <button data-act="cloud">${typeof CLOUD !== 'undefined' && CLOUD.user ? '☁ ' + (cleanName(CLOUD.user.displayName) || 'Đã đăng nhập') : '☁ Đăng nhập Google / Chuyển dữ liệu'}</button>
         <button data-act="help">Cách chơi</button>
       </div>
     </div>`, {
+    cloud: () => cloudModal(titleScreen),
     play: d => {
       ACCOUNT = d.id; S = null;
       if (!load()) return titleScreen();
@@ -106,7 +108,7 @@ function titleScreen() {
     del: d => {
       const a = list.find(x => x.id === d.id);
       modal(`<h3>Xóa tài khoản "${cleanName(a.data.name) || DEFAULT_NAME}"?</h3><p>Lv ${a.data.level}. Toàn bộ tiến trình của tài khoản này sẽ mất và không lấy lại được.</p>
-        <div class="row"><button data-m="no">Giữ lại</button><button class="gold" data-m="yes">Xóa</button></div>`, { yes: () => { deleteAccount(d.id); titleScreen(); } });
+        <div class="row"><button data-m="no">Giữ lại</button><button class="gold" data-m="yes">Xóa</button></div>`, { yes: () => { deleteAccount(d.id); if (typeof CLOUD !== 'undefined') CLOUD.remove(d.id); titleScreen(); } });
     },
     new: newAccountModal,
     admin: () => { ACCOUNT = 'admin'; newAdmin(); adminScreen(); },
@@ -211,6 +213,7 @@ function villageScreen() {
     story: storyBook, quests: () => questScreen(S.map), world: worldScreen, heroes: heroScreen, bag: bagScreen, shop: shopScreen, help: helpModal, rename: renameModal, chief: chiefModal, codex: codexScreen, switch: titleScreen, admin: adminScreen, modes: modesScreen, team: () => formationScreen(),
     hunt: () => startBattle(wildBattle(S.map, 'Săn quái'), villageScreen),
     sound: () => { S.sound = !S.sound; save(); villageScreen(); },
+    cloud: () => cloudModal(villageScreen),
   });
   // Lần đầu đặt chân tới một vùng: chiếu đoạn mở đầu chương (đè lên mọi cửa sổ đang mở)
   storyOnce(`i${area.id}`, done => playIntro(area.id, done));

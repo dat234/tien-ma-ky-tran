@@ -1,3 +1,4 @@
 *.log
 .firebase/
 node_modules/
+.claude/

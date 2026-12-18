@@ -618,3 +618,10 @@ details.fskills summary { cursor: pointer; }
   .fpick .froster { max-height: 240px; }
   .ggrid { max-height: 230px; }
 }
+/* ----- Đám mây / chuyển dữ liệu ----- */
+.cloudbox { max-width: 520px; text-align: left; }
+.cloudbox .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.cloudbox textarea { width: 100%; box-sizing: border-box; background: #120a24; color: #e8dcff; border: 1px solid #6a4fa8; border-radius: 8px; padding: 8px; font: 12px monospace; }
+.cloudbox .dim { opacity: .75; font-size: 13px; }
+.cloudbox hr { border: 0; border-top: 1px solid #4a386e; margin: 12px 0; }
+.btnlike { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 10px; border: 1px solid #8b6fc4; background: #2a1a4a; cursor: pointer; font-size: 14px; }

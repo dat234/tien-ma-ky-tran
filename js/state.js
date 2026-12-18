@@ -43,7 +43,7 @@ function newGame(heroId) {
   equipItem(heroId, ar.uid);
   save();
 }
-function save() { try { S.played = Date.now(); localStorage.setItem(saveKey(), JSON.stringify(S)); } catch (e) { /* trình duyệt chặn lưu */ } }
+function save() { try { S.played = Date.now(); localStorage.setItem(saveKey(), JSON.stringify(S)); } catch (e) { /* trình duyệt chặn lưu */ } if (typeof CLOUD !== 'undefined') CLOUD.schedule(); }
 function load() {
   try { const raw = localStorage.getItem(saveKey()); if (raw) {
     S = JSON.parse(raw); migrate();
