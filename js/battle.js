@@ -1,4 +1,5 @@
 'use strict';
+const SKILL_PACE = 0.55;   // nhịp chiêu (1 = như cũ)
 /* ===== CHIẾN ĐẤU: hai bên, mỗi bên một bàn cờ, đánh theo thời gian thực ===== */
 
 class Battle {
@@ -421,7 +422,7 @@ class Battle {
     const cast = { lv };   // đánh dấu mọi ô/liên hoàn thuộc lần tung chiêu này
     side.board.run(async () => {
       if (this.over) return;
-      await sleep(200);
+      await this.wait(200);
       // quái dùng chung bộ chiêu không được phần phá bàn thêm; đối thủ lôi đài là nhân vật nên có
       const boost = side.player || caster.rank === 'rival' ? sk.boost : null;
       if (sk.ops) await this.runKit(side, caster, side.board, cast, sk.ops, boost || []);
@@ -436,6 +437,9 @@ class Battle {
     return true;
   }
 
+  /** Nhịp chờ trong lúc chiêu chạy: rút ngắn để chiêu gọn, trận không bị kéo dài. */
+  wait(ms) { return sleep(ms * SKILL_PACE); }
+
   async swordRain(side, caster, count, colors = RAINBOW) {
     for (let i = 0; i < count && !this.over; i++) {
       const [tx, ty] = this.pos(side.foe, this.targetOf(side));
@@ -443,7 +447,7 @@ class Battle {
       FX.beam(x, ty - 260, tx, ty, col, 10); FX.burst(tx, ty, col, 10, 220, 3);
       SFX.tone(900 + i * 90, 0.12, 'sawtooth', 0.04, -500);
       this.hit(side, caster, caster.stats.atk * 0.45, { skill: true });
-      await sleep(110);
+      await this.wait(110);
     }
   }
 
@@ -467,7 +471,7 @@ class Battle {
       if (kind === 'sweep') {
         // ô của chiêu gốc tính 0.5, ô phá thêm tính 0.3
         if (cells.size && IM) IM.shatter(el, [...cells].map(k => board.screenPos(Math.floor(k / N), k % N)), board.screenPos(0, 0)[2]);
-        if (cells.size) { await sleep(90); await board.clear(cells, this.skillCtx(caster, cast, (base * 0.5 + (cells.size - base) * 0.3) / cells.size)); }
+        if (cells.size) { await this.wait(90); await board.clear(cells, this.skillCtx(caster, cast, (base * 0.5 + (cells.size - base) * 0.3) / cells.size)); }
         continue;
       }
       if (kind === 'blast') (await this.bombard(side, caster, board, a, b, color, a > 3)).forEach(k => cells.add(k));
@@ -480,14 +484,14 @@ class Battle {
         if (IM) IM.trail(el, path.map(([r, x]) => board.screenPos(r, x).slice(0, 2)), board.screenPos(0, 0)[2]);
         else FX.bolt(path.map(([r, x]) => board.screenPos(r, x).slice(0, 2)), color);
         path.forEach(([r, x]) => cells.add(key(r, x)));
-        SFX.boom(); await sleep(70);
+        SFX.boom(); await this.wait(70);
       } else if (kind === 'harvest') {
         const to = this.pos(side, caster);
         const got = this.allOf(board, a);
         got.forEach(k => cells.add(k));
         if (IM) IM.harvest(el, got.map(k => board.screenPos(Math.floor(k / N), k % N)), to, board.screenPos(0, 0)[2]);
         else for (const k of got) { const p = board.screenPos(Math.floor(k / N), k % N); FX.orb(p[0], p[1], to[0], to[1], color, 6, 0.4, 40); }
-        await sleep(IM ? 260 : 160);
+        await this.wait(IM ? 260 : 160);
       } else if (kind === 'redden') {
         const pool = [];
         for (let r = 0; r < N; r++) for (let x = 0; x < N; x++) { const t = board.cells[r][x]; if (t && !t.s && !t.red) pool.push([t, r, x]); }
@@ -496,7 +500,7 @@ class Battle {
           Object.assign(t, { t: b, red: true, born: 1 });
           const p = board.screenPos(r, x); if (IM) IM.redden([p], p[2]); else FX.burst(p[0], p[1], '#ff4a4a', 8, 150);
         }
-        await sleep(180);
+        await this.wait(180);
       } else if (kind === 'empower') side.empower = Math.max(side.empower, a);
       else if (kind === 'energy') this.gainEnergy(side, caster, a);
       else if (kind === 'cleanse') {
@@ -535,9 +539,9 @@ class Battle {
       else if (rain) FX.orb(x + 160, -40, x, y, color, side.player ? 13 : 7, 0.45, 0);
       else FX.orb(from[0], from[1], x, y, color, side.player ? 15 : 8, 0.45);
       cells.push(...this.area(r, c, size));
-      await sleep(rain ? 45 : 110);
+      await this.wait(rain ? 45 : 110);
     }
-    await sleep(380);
+    await this.wait(380);
     for (const [i, [r, c]] of spots.entries()) {
       const [x, y, w] = board.screenPos(r, c);
       if (IM) IM.blast(el, x, y, w * size * 0.5 * (side.player ? 1 : 0.8) * (spots.length > 4 ? 0.75 : 1), Math.min(0.3, i * 0.03));
@@ -566,7 +570,7 @@ class Battle {
       FX.ring(tx, ty, '#fff29a', 80); FX.burst(tx, ty, '#fff29a', 18, 260, 4); FX.quake(12); SFX.boom();
       const crit = Math.random() < caster.stats.crit / 100 + this.buff(side, 'crit');
       this.hit(side, caster, caster.stats.atk * mult, { crit, skill: true });
-      await sleep(170);
+      await this.wait(170);
     }
   }
   skillCtx(caster, cast, power) { return { combo: 1, source: 'skill', actor: caster, cast, power }; }
@@ -583,7 +587,7 @@ class Battle {
     const cells = this.allOf(board, TILE.SWORD);
     const to = this.pos(side.foe, this.targetOf(side));
     cells.forEach(k => { const [x, y] = board.screenPos(Math.floor(k / N), k % N); FX.beam(x, y, to[0], to[1], '#ff7a30', 5); });
-    await sleep(300);
+    await this.wait(300);
     // 3 đòn cường hóa tính từ sau đợt vạn kiếm này
     await board.clear(cells, this.skillCtx(caster, cast, 0.42));
     side.empower = 3;
@@ -614,7 +618,7 @@ class Battle {
     const cells = this.allOf(board, TILE.HEART);
     const to = this.pos(side, caster);
     cells.forEach(k => { const [x, y] = board.screenPos(Math.floor(k / N), k % N); FX.orb(x, y, to[0], to[1], '#8ff0ff', 6, 0.5, 40); });
-    await sleep(350);
+    await this.wait(350);
     await board.clear(cells, this.skillCtx(caster, cast));
   }
   async ice3(side, caster, board, cast) {
@@ -651,10 +655,10 @@ class Battle {
       FX.bolt(path.map(([r, c]) => board.screenPos(r, c).slice(0, 2)), '#b57bff');
       path.forEach(([r, c]) => cells.add(key(r, c)));
       SFX.boom();
-      await sleep(180);
+      await this.wait(180);
     }
     this.strike(side, caster, cast, 1.9, '#c58bff');
-    await sleep(250);
+    await this.wait(250);
     await board.clear(cells, this.skillCtx(caster, cast));
   }
   async thunder2(side, caster, board, cast) {
@@ -663,7 +667,7 @@ class Battle {
     FX.ring(to[0], to[1], '#c9a0ff', 90, 0.8);
     const cells = this.allOf(board, TILE.ENERGY);
     cells.forEach(k => { const p = board.screenPos(Math.floor(k / N), k % N); FX.bolt([[p[0], p[1]], to], '#6fd6ff', 0.5, 2); });
-    await sleep(350);
+    await this.wait(350);
     // hút năng lượng: không đủ để dựng khiên liên tục
     await board.clear(cells, { combo: 1, actor: caster, cast, enRate: BALANCE.energyPerTile / 2 });
   }
@@ -679,7 +683,7 @@ class Battle {
       FX.bolt([[pts[0][0], -20], ...pts], '#a45bff', 0.8, 4);
       path.forEach(([r, c]) => { const k = key(r, c); cells.add(k); hits.set(k, (hits.get(k) || 0) + 1); });
       SFX.boom(); FX.quake(10);
-      await sleep(110);
+      await this.wait(110);
     }
     // điểm giao nhau nổ 3x3 (gộp các điểm sát nhau để đỡ rối)
     const done = [];
@@ -693,7 +697,7 @@ class Battle {
       this.area(r, c, 3).forEach(a => cells.add(a));
     }
     await this.skyBolts(side, caster, 4, 1.0 + done.length * 0.03);
-    await sleep(300);
+    await this.wait(300);
     await board.clear(cells, this.skillCtx(caster, cast));
   }
 
@@ -707,7 +711,7 @@ class Battle {
     FX.flash('#ff1030', 0.9); SFX.skill();
     this.aiTimer = 0;
     side.board.run(async () => {
-      await sleep(300);
+      await this.wait(300);
       for (const [kind, a, b, c] of u.sig.fx) {
         if (this.over) return;
         await this.effect(side, u, kind, a, b, c);
@@ -726,7 +730,7 @@ class Battle {
     };
     const say = (text, color = '#ff9aa8') => FX.text(tx, ty + 24, text, color, 18);
     if (kind === 'hit') strike(a);
-    if (kind === 'multi') for (let i = 0; i < a && !this.over; i++) { strike(b); await sleep(130); }
+    if (kind === 'multi') for (let i = 0; i < a && !this.over; i++) { strike(b); await this.wait(130); }
     if (kind === 'leech') this.heal(side, u, Math.min(strike(a), this.healBase(side, u) * 0.12));
     if (kind === 'dot') { const k = skillPower(u.level); foe.dots.push({ dps: u.stats.atk * a * (side.player ? k : 1 + (k - 1) / 3), t: b, from: u }); say(`Trúng độc ${b}s`, '#9dff6d'); }
     if (kind === 'stun') { const sec = +(a * (1 - Math.min(70, target.perks.tenacity || 0) / 100)).toFixed(1); if (foe.player) this.stun = sec; else this.aiTimer = -sec; say(`Khống chế ${sec}s`, '#9fe8ff'); }
@@ -749,12 +753,12 @@ class Battle {
           }
           say('Hóa đá ô kiếm và tim!');
         }
-        await sleep(300);
+        await this.wait(300);
         await board.resolve([], { combo: 1 });
       });
     }
     this.updateUI();
-    await sleep(120);
+    await this.wait(120);
   }
 
   /* ----- AI ----- */

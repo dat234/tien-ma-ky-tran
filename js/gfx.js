@@ -123,6 +123,16 @@ function buildSprites() {
 /* Canvas phụ có thể bị trình duyệt xóa trắng khi card đồ họa quá tải (mất ngữ cảnh 2D) — khi đó bàn cờ mất hết ô.
    Vì vậy mỗi hình vẽ xong được chép sang ảnh thường (không bị xóa); trong lúc ảnh chưa tải xong thì dùng tạm canvas. */
 const spriteURLs = {};
+/** Chép canvas sang ảnh thường ở nền (toBlob mã hóa ngoài luồng chính, không làm giật khung hình). */
+function keepSprite(map, key, canvas) {
+  if (!canvas.toBlob) return;
+  canvas.toBlob(b => {
+    if (!b) return;
+    const img = new Image();
+    img.onload = () => { if (map.get(key) === canvas) map.set(key, img); };
+    img.src = URL.createObjectURL(b);
+  });
+}
 function stabilize(store, key, canvas) {
   const url = canvas.toDataURL(), img = new Image();
   img.onload = () => { store[key] = img; };

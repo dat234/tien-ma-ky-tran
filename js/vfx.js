@@ -37,7 +37,6 @@ const VFX = (() => {
     gr.addColorStop(0, color); gr.addColorStop(0.35, color + 'aa'); gr.addColorStop(1, color + '00');
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     glows.set(color, c);
-    const img = new Image(); img.onload = () => glows.set(color, img); img.src = c.toDataURL();   // ảnh thường không bị xóa khi mất ngữ cảnh đồ họa
     return c;
   }
   /* Ngân sách vệt sáng mỗi khung hình: máy yếu (FX.lite) vẽ ít hơn để không giật. */
@@ -50,7 +49,7 @@ const VFX = (() => {
     g.drawImage(glowSprite(color), x - r, y - r, r * 2, r * 2);
   }
   /** fn(g, p, t) chạy trong `dur` giây, bắt đầu sau `delay` giây. */
-  const SPEED = 0.62;   // mọi màn diễn chạy nhanh hơn: chiêu ngắn gọn, trận không bị chờ
+  const SPEED = 0.45;   // mọi màn diễn chạy nhanh hơn: chiêu ngắn gọn, trận không bị chờ
   /* Mỗi lúc chỉ diễn một chiêu: chiêu mới xóa màn cũ, chiêu yếu hơn của quái không chen ngang chiêu lớn của người chơi. */
   let castId = 0, stage = { id: 0, prio: -1, until: 0 };
   const clock = () => performance.now() / 1000;
@@ -82,7 +81,7 @@ const VFX = (() => {
     gr.addColorStop(0, '#05010eaa'); gr.addColorStop(0.7, '#05010ef4'); gr.addColorStop(1, color);
     g.fillStyle = gr; g.fillRect(0, 0, 320, 200);
     dims.set(color, c);
-    const img = new Image(); img.onload = () => dims.set(color, img); img.src = c.toDataURL();   // ảnh thường không bị xóa khi mất ngữ cảnh đồ họa
+    keepSprite(dims, color, c);   // chép sang ảnh thường ở nền: không bị xóa khi mất ngữ cảnh đồ họa
     return c;
   }
   let holes = [];
