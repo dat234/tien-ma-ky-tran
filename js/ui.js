@@ -40,7 +40,9 @@ function screen(html, actions) {
   app().innerHTML = html;
   app().onclick = e => {
     const el = e.target.closest('[data-act]');
-    if (el && !el.disabled && actions[el.dataset.act]) actions[el.dataset.act](el.dataset, el);
+    if (!el || el.disabled) return;
+    const fn = actions[el.dataset.act] || (el.dataset.act === 'vault' && typeof vaultScreen === 'function' ? () => vaultScreen() : null);
+    if (fn) fn(el.dataset, el);
   };
   window.scrollTo(0, 0);
 }
@@ -52,7 +54,7 @@ function topbar(title, back = true) {
     ${back ? '' : `<button class="account" data-act="rename" title="Đổi tên tài khoản">👤 ${playerName()} ✎</button>
       <span class="utils"><button data-act="cloud" title="Lưu đám mây / chuyển dữ liệu sang máy khác">☁</button><button data-act="switch" title="Đổi tài khoản">⇄</button><button data-act="story" title="Sử ký — đọc lại cốt truyện">📖</button><button data-act="help" title="Cách chơi">?</button><button data-act="sound" title="Âm thanh">${S.sound ? '🔊' : '🔇'}</button><button data-act="fxlite" title="Hiệu ứng gọn: ít hiệu ứng, nhẹ máy">${fxLiteWanted() ? '🍃' : '✨'}</button></span>`}
     <h2>${title}</h2>
-    <div class="res">
+    <div class="res" data-act="vault" title="Bấm để mở Kho đồ cá nhân">
       <span class="lvl">Lv ${S.level}<span class="xp"><i style="width:${S.level >= MAX_LEVEL ? 100 : Math.min(100, S.exp / need * 100)}%"></i></span><small>${S.level >= MAX_LEVEL ? 'Tối đa' : `${fmt(S.exp)}/${fmt(need)} EXP`}</small></span>
       <span title="Linh Phù">🔖 ${fmt(S.tokens || 0)}</span><span title="Vàng">${ico('gold', 'sm')} ${fmt(S.gold)}</span><span class="stones" title="Đá nâng cấp">${stoneList(S.stones) || '◆ 0'}</span>
     </div>
@@ -199,7 +201,7 @@ function villageScreen() {
     card = `<small>NHIỆM VỤ CHÍNH</small><h3>${next.q.name}</h3><p>Ở ${next.a.name}.</p><button class="gold" data-act="world">${ico('world', 'sm')} Đến ${next.a.name}</button>`;
   }
   const order = S.team.length === 3 ? [S.team[1], S.team[0], S.team[2]] : S.team.length === 2 ? [S.team[0], S.team[1]] : S.team;
-  const dock = [['quests', 'quest', 'Bản đồ khu'], ['hunt', 'hunt', 'Săn quái'], ['world', 'world', 'Thế giới'], ['modes', 'fight', 'Chế độ'], ['heroes', 'hero', 'Tướng'], ['team', 'auto', 'Đội hình'], ['bag', 'bag', 'Trang bị'], ['daily', 'daily', 'Hằng ngày'], ['codex', 'help', 'Sổ đồ'], ['shop', 'shop', 'Cửa hàng'], ...(S.admin ? [['admin', 'lock', 'Admin']] : [])];
+  const dock = [['quests', 'quest', 'Bản đồ khu'], ['hunt', 'hunt', 'Săn quái'], ['world', 'world', 'Thế giới'], ['modes', 'fight', 'Chế độ'], ['heroes', 'hero', 'Tướng'], ['team', 'auto', 'Đội hình'], ['bag', 'bag', 'Trang bị'], ['vault', 'chest', 'Kho đồ'], ['daily', 'daily', 'Hằng ngày'], ['codex', 'help', 'Sổ đồ'], ['shop', 'shop', 'Cửa hàng'], ...(S.admin ? [['admin', 'lock', 'Admin']] : [])];
   screen(`<div class="hubscreen" style="background-image:url('${sceneArt(area.id)}')">
       ${topbar(`${area.village} <small>· ${area.name} ${done}/10</small>`, false)}
       <div class="hubstage">
@@ -210,7 +212,7 @@ function villageScreen() {
         <nav class="dock">${dock.map(([act, icon, label]) => `<button data-act="${act}">${ico(icon, 'lg')}<span>${label}</span>${act === 'daily' && dailyDot() ? '<mark class="dot"></mark>' : ''}</button>`).join('')}</nav>
       </div>
     </div>`, {
-    story: storyBook, quests: () => questScreen(S.map), world: worldScreen, heroes: heroScreen, bag: bagScreen, shop: shopScreen, help: helpModal, rename: renameModal, chief: chiefModal, codex: codexScreen, switch: titleScreen, admin: adminScreen, modes: modesScreen, team: () => formationScreen(),
+    vault: () => vaultScreen(), story: storyBook, quests: () => questScreen(S.map), world: worldScreen, heroes: heroScreen, bag: bagScreen, shop: shopScreen, help: helpModal, rename: renameModal, chief: chiefModal, codex: codexScreen, switch: titleScreen, admin: adminScreen, modes: modesScreen, team: () => formationScreen(),
     hunt: () => huntMenu(),
     sound: () => { S.sound = !S.sound; save(); villageScreen(); },
     fxlite: () => { S.fxLite = !fxLiteWanted(); FX.lite = S.fxLite; save(); villageScreen(); toast(S.fxLite ? '🍃 Hiệu ứng gọn: bật (nhẹ máy, bàn cờ thoáng hơn)' : '✨ Hiệu ứng đầy đủ'); },
@@ -277,11 +279,11 @@ function dragToPan(view) {
 
 function worldScreen() {
   const total = AREAS.reduce((n, a) => n + a.quests.filter(q => S.cleared[q.id]).length, 0);
-  const dock = [['shop', 'shop', 'Cửa hàng'], ['heroes', 'hero', 'Tướng'], ['quests', 'quest', 'Nhiệm vụ'], ['bag', 'bag', 'Trang bị'], ['home', 'home', 'Về làng']];
+  const dock = [['shop', 'shop', 'Cửa hàng'], ['heroes', 'hero', 'Tướng'], ['quests', 'quest', 'Nhiệm vụ'], ['bag', 'bag', 'Trang bị'], ['vault', 'chest', 'Kho đồ'], ['home', 'home', 'Về làng']];
   screen(`<div class="worldscreen">${topbar(`Thế giới <small>· ${total}/100 nhiệm vụ</small>`)}
     ${atlas(worldPath() + AREAS.map(landmark).join(''))}
     <nav class="dock">${dock.map(([act, icon, label]) => `<button data-act="${act}">${ico(icon, 'lg')}<span>${label}</span></button>`).join('')}</nav></div>`, {
-    ...NAV, shop: shopScreen, heroes: heroScreen, bag: bagScreen, quests: () => questScreen(S.map),
+    ...NAV, shop: shopScreen, heroes: heroScreen, bag: bagScreen, vault: () => vaultScreen(), quests: () => questScreen(S.map),
     go: d => {
       const a = AREAS[+d.a];
       if (!isAreaOpen(a.id)) return toast('Hãy hạ boss map trước đó!');

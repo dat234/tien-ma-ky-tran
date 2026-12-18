@@ -413,6 +413,13 @@ function payOut(res) {
   res.stones.forEach((n, i) => { S.stones[i] += n; });
   if (res.souls) S.souls = (S.souls || 0) + res.souls;
   if (res.potions) { S.potions = S.potions || { hp: 0, en: 0, atk: 0 }; for (const [k, n] of Object.entries(res.potions)) S.potions[k] = (S.potions[k] || 0) + n; }
+  if (res.tokens) { S.tokens = (S.tokens || 0) + res.tokens; res.notes.push(`🔖 +${res.tokens} Linh Phù (chiêu mộ tướng)`); }
+  if (res.chests) {
+    S.chests = S.chests || { bronze: 0, silver: 0, gold: 0, divine: 0 };
+    const got = Object.entries(res.chests).filter(([, n]) => n);
+    got.forEach(([k, n]) => { S.chests[k] = (S.chests[k] || 0) + n; });
+    if (got.length) res.notes.push(`${got.map(([k, n]) => `${CHESTS[k].icon} +${n} ${CHESTS[k].name}`).join(' · ')} — mở trong 📦 Kho đồ`);
+  }
   res.items.forEach(addItem);
   res.levelUps = gainExp(res.exp);
   res.equipped = S.autoEquip !== false ? autoEquip() : 0;
@@ -442,6 +449,13 @@ function grantRewards(battle, board) {
     const soul = { normal: [0.04, 1, 1], elite: [0.35, 1, 2], leader: [0.8, 2, 4], boss: [1, 4, 8] }[r];
     if (Math.random() < soul[0]) res.souls = (res.souls || 0) + randInt(soul[1], soul[2]);
     if (Math.random() < { normal: 0.08, elite: 0.25, leader: 0.5, boss: 0.8 }[r]) { res.potions = res.potions || { hp: 0, en: 0, atk: 0 }; res.potions[pick(['hp', 'hp', 'en', 'atk'])]++; }
+    // Linh Phù (chiêu mộ tướng) và rương báu
+    const tk = { normal: [0.04, 1, 1], elite: [0.2, 1, 2], leader: [0.6, 2, 4], boss: [1, 4, 8] }[r];
+    if (Math.random() < tk[0]) res.tokens = (res.tokens || 0) + randInt(tk[1], tk[2]) + (r === 'normal' ? 0 : Math.floor(lv / 50));
+    const chest = r === 'boss' ? (lv >= 100 && Math.random() < 0.1 ? 'divine' : Math.random() < 0.6 ? 'gold' : 'silver')
+      : r === 'leader' ? (Math.random() < 0.3 ? 'silver' : Math.random() < 0.4 ? 'bronze' : null)
+      : r === 'elite' ? (Math.random() < 0.06 ? 'bronze' : null) : Math.random() < 0.006 ? 'bronze' : null;
+    if (chest) { res.chests = res.chests || {}; res.chests[chest] = (res.chests[chest] || 0) + 1; }
     typeof track === 'function' && track('kill_' + r);
   }
   typeof track === 'function' && track('win');
@@ -480,6 +494,12 @@ function reportQuest(q) {
   res.stones[rollStone(lv, isBoss ? 'boss' : 'elite')] += (isBoss ? 5 : 2) + Math.floor(lv / 60);
   if (isBoss || Math.random() < 0.45) res.items.push(rollItem(lv, isBoss ? 'questBoss' : 'quest'));
   if (q.id === 'm9_9') res.items.push(withPlus(randomSetPiece(lv, true), 'questBoss'));
+  // thưởng thêm khi báo cáo: Linh Phù, Hồn Tinh, đan dược, rương
+  res.tokens = isBoss ? 15 + Math.floor(lv / 15) : 3 + Math.floor(lv / 40);
+  res.souls = isBoss ? randInt(6, 10) : Math.random() < 0.4 ? randInt(1, 3) : 0;
+  if (res.souls) res.notes.push(`💠 +${res.souls} Hồn Tinh (đột phá tướng)`);
+  res.potions = { hp: 1 + (isBoss ? 1 : 0), en: isBoss ? 1 : 0, atk: isBoss ? 1 : 0 };
+  res.chests = isBoss ? { [lv >= 100 ? 'divine' : 'gold']: 1 } : Math.random() < 0.3 ? { [lv >= 60 ? 'silver' : 'bronze']: 1 } : null;
   const gift = questHero(q);
   if (gift && joinHero(gift.id)) res.notes.push(`${gift.icon} ${gift.name} — ${gift.title} (hệ ${ELEMENTS[gift.el].name}) cảm phục và xin đi theo!`);
   const un = BOSS_UNLOCKS[q.id];

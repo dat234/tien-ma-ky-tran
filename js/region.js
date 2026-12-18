@@ -320,7 +320,7 @@ function questScreen(areaId) {
       ${mark}${bounty ? `<i class="b" title="Việc lạ">${BOUNTY[bounty.type].icon}</i>` : ''}<b>${PLACES[areaId][i]}</b><small class="${S.level < q.lv - 2 ? 'low' : ''}">Lv ${q.lv}</small></button>`;
   }).join('');
   const waiting = reportable(areaId).length, offerN = offers(a).filter(i => questState(a, i) === 'offer').length;
-  const dock = [['village', 'home', 'Về làng'], ['hunt', 'hunt', 'Săn quái'], ['team', 'auto', 'Đội hình'], ['heroes', 'hero', 'Tướng'], ['bag', 'bag', 'Trang bị'], ['world', 'world', 'Thế giới']];
+  const dock = [['village', 'home', 'Về làng'], ['hunt', 'hunt', 'Săn quái'], ['team', 'auto', 'Đội hình'], ['heroes', 'hero', 'Tướng'], ['bag', 'bag', 'Trang bị'], ['vault', 'chest', 'Kho đồ'], ['world', 'world', 'Thế giới']];
   screen(`<div class="worldscreen region">${topbar(`${a.name} <small>· ${done}/10 nhiệm vụ</small>`)}
     <div class="rwrap"><div class="rmap" style="background-image:url('${parchmentMap(areaId)}')">
       ${marks}
@@ -331,6 +331,7 @@ function questScreen(areaId) {
     <nav class="dock">${dock.map(([act, icon, label]) => `<button data-act="${act}">${ico(icon, 'lg')}<span>${label}</span></button>`).join('')}</nav></div>`, {
     ...NAV, world: worldScreen, heroes: heroScreen, bag: bagScreen, team: () => formationScreen(() => questScreen(areaId)),
     hunt: () => startBattle(wildBattle(areaId, 'Săn quái'), () => questScreen(areaId)),
+    vault: () => vaultScreen(),
     village: () => travel(areaId, -1, () => { S.map = areaId; save(); villageScreen(); }),
     spot: d => travel(areaId, +d.i, () => placeModal(areaId, +d.i)),
   });

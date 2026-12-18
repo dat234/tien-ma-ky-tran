@@ -717,3 +717,17 @@ mark.dot { position: absolute; top: 4px; right: 18px; width: 12px; height: 12px;
 .bag .cell { position: relative; }
 .bag .cell i.lk { position: absolute; left: 2px; bottom: 0; font-style: normal; font-size: 12px; }
 .bag .cell i.up { position: absolute; right: 3px; top: 1px; font-style: normal; font-size: 12px; color: #5aff7a; text-shadow: 0 0 4px #000; }
+/* kho đồ cá nhân */
+header.top .res { cursor: pointer; }
+.vault { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; padding: 4px 0 20px; }
+.vault section h3 { margin: 0 0 8px; font-size: 17px; } .vault section h3 small { font-size: 12px; opacity: .75; font-weight: 400; }
+.vault .wide { grid-column: 1 / -1; }
+.vitem { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; border-top: 1px solid #ffffff14; }
+.vitem:first-of-type { border-top: none; }
+.vitem .vic { font-size: 24px; width: 32px; text-align: center; flex: none; line-height: 1.2; }
+.vitem .vic .ico { width: 26px; height: 26px; }
+.vitem b { color: #ffe9b0; } .vitem em { font-style: normal; font-weight: 900; color: #fff; margin-left: 4px; }
+.vitem small { display: block; opacity: .78; font-size: 12.5px; margin-top: 2px; }
+.vitem .row { margin-top: 6px; gap: 6px; justify-content: flex-start; }
+.vitem .row button { padding: 5px 12px; font-size: 13px; }
+.vtiers { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 10px; font-weight: 700; font-size: 13.5px; }
