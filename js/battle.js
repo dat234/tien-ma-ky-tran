@@ -265,6 +265,7 @@ class Battle {
     const own = attacker.perks, their = target.perks;
     const bloodwar = own.bloodwar && attacker.hp < attacker.max * 0.5;
     if (bloodwar) dmg *= 1 + own.bloodwar / 100;
+    if (own.dragonsoul && attacker.hp > attacker.max * 0.7) dmg *= 1 + own.dragonsoul / 100;
     if (own.execute && target.hp < target.max * 0.3) dmg *= 1 + own.execute / 100;
     if (skill) dmg *= 1 + (attacker.stats.skill || 0) / 100;
     if (skill && side.ult > 0) dmg *= side.player ? side.ultMul : 1 + (side.ultMul - 1) / 3;
@@ -285,6 +286,7 @@ class Battle {
       FX.ring(tx, ty, '#c9a0ff', 60); FX.text(tx, ty - 28, `Khiên -${BALANCE.shieldCut * 100}%`, '#d9b8ff', 17);
     }
     dmg *= 1 - (target.stats.reduce || 0) / 100;
+    if (their.dragonsoul && target.hp > target.max * 0.7) dmg *= 1 - their.dragonsoul / 100;
     if (their.block && Math.random() * 100 < their.block) { dmg *= 0.5; FX.text(tx, ty - 46, 'Đỡ!', '#ffe9a0', 17); }
     dmg = Math.max(1, Math.round(dmg));
     if (S.admin && side.player && S.oneHit) dmg = Math.max(dmg, Math.ceil(target.hp));
@@ -306,6 +308,14 @@ class Battle {
     if (their.thorns && attacker.hp > 1) attacker.hp = Math.max(1, attacker.hp - Math.min(Math.round(dmg * their.thorns / 100), Math.round(attacker.max * 0.03)));
     if (their.guard && !target.guarded && target.hp > 0 && target.hp < target.max * 0.35) {
       target.guarded = true; foe.shield = Math.max(foe.shield, their.guard); FX.ring(tx, ty, '#ffd778', 90);
+    }
+    if (target.hp <= 0 && their.eternity && (target.eternal || 0) < 2) {
+      target.eternal = (target.eternal || 0) + 1; target.hp = Math.round(target.max * their.eternity / 100);
+      FX.text(tx, ty - 40, 'Vĩnh Hằng Bất Diệt!', '#fffbe0', 26); FX.ring(tx, ty, '#fff2a0', 120);
+    }
+    if (own.soulreap) {
+      attacker.energy = Math.min(100, attacker.energy + own.soulreap);
+      if (target.hp <= 0) this.heal(side, attacker, attacker.max * 0.2, true);
     }
     if (target.hp <= 0 && their.undying && !target.revived) {
       target.revived = true; target.hp = Math.round(target.max * their.undying / 100); FX.text(tx, ty - 40, 'Bất Khuất!', '#ffd23a', 24);
@@ -406,6 +416,8 @@ class Battle {
     if (side.player) this.log.casts++;
     if (!side.player) this.aiTimer = 0;
     if (caster.perks.swordrain) this.swordRain(side, caster, caster.perks.swordrain);
+    if (caster.perks.starfall) this.swordRain(side, caster, caster.perks.starfall, ['#ffffff', '#fff6c8', '#9aa8ff']);
+    if (caster.perks.timewarp) caster.energy = Math.min(100, caster.energy + SKILL_COST[lv - 1] * Math.min(40, caster.perks.timewarp) / 100);
     const cast = { lv };   // đánh dấu mọi ô/liên hoàn thuộc lần tung chiêu này
     side.board.run(async () => {
       if (this.over) return;
@@ -424,11 +436,11 @@ class Battle {
     return true;
   }
 
-  async swordRain(side, caster, count) {
+  async swordRain(side, caster, count, colors = RAINBOW) {
     for (let i = 0; i < count && !this.over; i++) {
       const [tx, ty] = this.pos(side.foe, this.targetOf(side));
-      const x = tx + (Math.random() - .5) * 260;
-      FX.beam(x, ty - 260, tx, ty, RAINBOW[i % 7], 10); FX.burst(tx, ty, RAINBOW[i % 7], 10, 220, 3);
+      const x = tx + (Math.random() - .5) * 260, col = colors[i % colors.length];
+      FX.beam(x, ty - 260, tx, ty, col, 10); FX.burst(tx, ty, col, 10, 220, 3);
       SFX.tone(900 + i * 90, 0.12, 'sawtooth', 0.04, -500);
       this.hit(side, caster, caster.stats.atk * 0.45, { skill: true });
       await sleep(110);
@@ -845,6 +857,10 @@ class Battle {
         if (u.woundT > 0) u.woundT -= dt;
         this.heal(side, u, (u.stats.regen + this.healBase(side, u) * (regen + (u.perks.vitality || 0) / 100)) * dt, true);
         u.energy = Math.min(100, u.energy + u.stats.enRegen * dt);
+        if (u.perks.tidal && u === this.active(side)) {   // Hải Triều: mỗi 5 giây khiên 1 đòn và hồi máu
+          u.tideT = (u.tideT || 0) + dt;
+          if (u.tideT >= 5) { u.tideT = 0; side.shield = Math.max(side.shield, 1); this.heal(side, u, u.max * u.perks.tidal / 100, true); }
+        }
       }
     }
     for (const side of [this.P, this.E]) {

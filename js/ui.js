@@ -325,8 +325,18 @@ const equipActions = redraw => ({
 /* ----- Kho trang bị ----- */
 function bagScreen() {
   if (!S.heroes.includes(UI.hero)) UI.hero = S.heroes[0];
-  const list = S.inv.filter(i => UI.filter === 'all' || ITEMS[i.id].slot === UI.filter)
-    .sort((a, b) => b.lv - a.lv || b.q - a.q || b.plus - a.plus);
+  const lock = S.lock || (S.lock = {}), sortBy = UI.bagSort || 'lv', tf = UI.bagTier || 'all';
+  const gain = {};
+  if (sortBy === 'power') {
+    const base = power(UI.hero), worn = S.equip[UI.hero] || {};
+    for (const i of S.inv) { const sl = ITEMS[i.id].slot, items = Object.entries(worn).filter(([k]) => k !== sl).map(([, u]) => getItem(u)).filter(Boolean); gain[i.uid] = power(UI.hero, [...items, i]) - base; }
+  }
+  const SORTS = { lv: (a, b) => b.lv - a.lv || b.q - a.q || b.plus - a.plus, tier: (a, b) => ITEMS[b.id].tier - ITEMS[a.id].tier || b.q - a.q || b.lv - a.lv,
+    power: (a, b) => gain[b.uid] - gain[a.uid], new: (a, b) => b.uid - a.uid };
+  const all = S.inv.filter(i => UI.filter === 'all' || ITEMS[i.id].slot === UI.filter);
+  const list = all.filter(i => tf === 'all' || (tf === 'set' ? ITEMS[i.id].set !== null : tf === 'free' ? !ownerOf(i.uid) : tf === 'lock' ? lock[i.uid] : ITEMS[i.id].tier === +tf))
+    .sort(SORTS[sortBy]);
+  const tiersHave = [...new Set(all.map(i => ITEMS[i.id].tier))].sort((a, b) => a - b);
   if (!list.some(i => i.uid === UI.selItem)) UI.selItem = list[0] ? list[0].uid : null;
   const it = UI.selItem && getItem(UI.selItem);
   let detail = '<p>Chưa có trang bị nào ở mục này.</p>';
@@ -338,14 +348,20 @@ function bagScreen() {
       <div class="col">
         <button class="gold" data-act="equip">${own === UI.hero ? 'Tháo ra' : `Trang bị cho ${HEROES[UI.hero].name}`}</button>
         <button data-act="up" ${maxed ? 'disabled' : ''}>${maxed ? `Đã tối đa +${BALANCE.maxPlus}` : `⚒ Nâng +${it.plus + 1}: <span style="color:${STONES[cost.stone].color}">◆ ${cost.count} ${STONES[cost.stone].name}</span> (có ${S.stones[cost.stone]}) · 🪙${fmt(cost.gold)}`}</button>
-        ${own ? '' : `<button data-act="sell">Bán (🪙${fmt(sellPrice(it))})</button>`}
+        <button data-act="lock">${lock[it.uid] ? '🔓 Mở khóa' : '🔒 Khóa (không bán/dọn nhầm)'}</button>
+        ${own || lock[it.uid] ? '' : `<button data-act="sell">Bán (🪙${fmt(sellPrice(it))})</button>`}
       </div>`;
   }
   screen(`${topbar('🎒 Trang bị')}
     ${heroStrip(UI.hero, 'hero')}
     <div class="tabs">${equipButtons()}<button data-act="bulk">🧹 Dọn kho nhanh</button><span></span>${[['all', 'Tất cả'], ...Object.entries(SLOTS).map(([k, v]) => [k, v.name])].map(([k, n]) => `<button class="${UI.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${n}</button>`).join('')}</div>
+    <div class="bagbar">
+      <span class="bagcount">🎒 ${list.length}/${S.inv.length} món</span>
+      <select data-c="btier">${[['all', 'Mọi phẩm'], ['free', 'Chưa mặc'], ['set', '✦ Đồ bộ'], ['lock', '🔒 Đã khóa'], ...tiersHave.map(t => [t, TIERS[t].name])].map(([v, n]) => `<option value="${v}" ${String(tf) === String(v) ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <select data-c="bsort">${[['lv', 'Xếp: Cấp'], ['tier', 'Xếp: Phẩm'], ['power', `Xếp: Lực chiến cho ${HEROES[UI.hero].name}`], ['new', 'Xếp: Mới nhặt']].map(([v, n]) => `<option value="${v}" ${sortBy === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    </div>
     <div class="bag">
-      <div class="panel grid">${list.map(i => `<div class="cell ${i.uid === UI.selItem ? 'sel' : ''}" data-act="item" data-u="${i.uid}">${itemIcon(i)}${ownerOf(i.uid) ? `<em>${HEROES[ownerOf(i.uid)].icon}</em>` : ''}</div>`).join('')}</div>
+      <div class="panel grid">${list.map(i => `<div class="cell ${i.uid === UI.selItem ? 'sel' : ''}" data-act="item" data-u="${i.uid}">${itemIcon(i)}${ownerOf(i.uid) ? `<em>${HEROES[ownerOf(i.uid)].icon}</em>` : ''}${lock[i.uid] ? '<i class="lk">🔒</i>' : ''}${sortBy === 'power' && gain[i.uid] > 0.5 && !ownerOf(i.uid) ? '<i class="up">▲</i>' : ''}</div>`).join('')}</div>
       <div class="panel detail">${detail}</div>
     </div>`, {
     ...NAV,
@@ -354,6 +370,7 @@ function bagScreen() {
     filter: d => { UI.filter = d.f; bagScreen(); },
     ...equipActions(bagScreen),
     item: d => { UI.selItem = +d.u; bagScreen(); },
+    lock: () => { if (lock[it.uid]) delete lock[it.uid]; else lock[it.uid] = 1; save(); bagScreen(); },
     equip: () => {
       if (ownerOf(it.uid) === UI.hero) delete S.equip[UI.hero][ITEMS[it.id].slot];
       else if (!equipItem(UI.hero, it.uid)) return toast(`Cần đạt Lv ${itemReq(it)}`);
@@ -377,6 +394,8 @@ function bagScreen() {
       else go();
     },
   });
+  app().querySelector('[data-c="btier"]').onchange = e => { UI.bagTier = e.target.value; UI.selItem = null; bagScreen(); };
+  app().querySelector('[data-c="bsort"]').onchange = e => { UI.bagSort = e.target.value; bagScreen(); };
 }
 
 /* ----- Cửa hàng: chỉ bán đồ phẩm chất Thường và đá cấp thấp ----- */
@@ -389,7 +408,7 @@ function shopScreen() {
     ${i ? `<button data-act="merge" data-i="${i}">Ghép ${MERGE_COST[i]} ${STONES[i - 1].name}</button>` : ''}</div>`;
   screen(`${topbar('🏪 Thương hội Đông Tây')}
     <div class="tabs"><button class="on">🎒 Hàng trang bị</button><button data-act="heroshop">🧑 Tướng</button></div>
-    <div class="tabs">${TIERS.slice(0, 6).map((t, i) => `<button class="${UI.shopTier === i ? 'on' : ''}" style="color:${t.color}" data-act="tier" data-t="${i}">${t.name} (Lv${t.lv})</button>`).join('')}</div>
+    <div class="tabs">${NORMAL_TIERS.map(i => [TIERS[i], i]).map(([t, i]) => `<button class="${UI.shopTier === i ? 'on' : ''}" style="color:${t.color}" data-act="tier" data-t="${i}">${t.name} (Lv${t.lv})</button>`).join('')}</div>
     <div class="shop">
       ${STONES.map(stoneCard).join('')}
       ${typeof POTIONS !== 'undefined' ? (ensureExtras(), Object.entries(POTIONS).map(([k, p]) => `<div class="panel good"><div class="icon t3" style="--tc:#c77dff"><b class="gem">${p.icon}</b></div><b>${p.name}</b><small>${p.desc}<br>Dùng trong trận (phím ${['hp', 'en', 'atk'].indexOf(k) + 4}) · Đang có ${S.potions[k]}</small>

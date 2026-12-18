@@ -1251,7 +1251,7 @@ const VFX = (() => {
     });
   }
   function sound(el, lv) {
-    const f = { fire: [220, 'sawtooth', -140], ice: [1200, 'triangle', -700], thunder: [90, 'square', 500], poison: [300, 'sine', 180], wind: [500, 'sine', 600], dark: [140, 'sawtooth', -80], light: [660, 'triangle', 500], earth: [70, 'sawtooth', 60], wood: [400, 'sine', 300], metal: [1500, 'square', -900], chaos: [110, 'sine', 900] }[el];
+    const f = { fire: [220, 'sawtooth', -140], ice: [1200, 'triangle', -700], thunder: [90, 'square', 500], poison: [300, 'sine', 180], wind: [500, 'sine', 600], dark: [140, 'sawtooth', -80], light: [660, 'triangle', 500], earth: [70, 'sawtooth', 60], wood: [400, 'sine', 300], metal: [1500, 'square', -900], chaos: [110, 'sine', 900], water: [520, 'sine', -200], astral: [880, 'triangle', 400], soul: [180, 'sine', -60] }[el];
     if (!f) return;
     for (let i = 0; i < lv; i++) later(i * 0.16, () => SFX.tone(f[0] * (1 + i * 0.25), 0.35, f[1], 0.05, f[2]));
   }

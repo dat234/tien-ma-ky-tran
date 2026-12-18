@@ -22,7 +22,7 @@ function adminRefill() { S.gold = 999e9; S.stones = [9999, 9999, 9999, 9999]; }
 /** Thêm một món rồi mặc ngay; món cũ đang mặc ở ô đó bị bỏ nếu không còn ai dùng, cho kho đỡ đầy. */
 function adminGive(id, hero, quality = 4, plus = BALANCE.maxPlus) {
   const def = ITEMS[id];
-  const it = makeItem(id, Math.max(1, TIERS[def.tier].lv, S.level), quality);
+  const it = makeItem(id, Math.max(1, tierLv(def), S.level), quality);
   it.plus = plus;
   addItem(it);
   if (hero) {
@@ -35,7 +35,7 @@ function adminGive(id, hero, quality = 4, plus = BALANCE.maxPlus) {
 const adminWearSet = (hero, set) => ADMIN_SLOTS.forEach(slot => adminGive(`set_${set}_${slot}`, hero));
 /** Đồ đúng cấp hiện tại cho cả đội: dùng để thử độ khó như người chơi thật. */
 function adminGearByLevel(quality, plus) {
-  const tier = TIERS.reduce((best, t, i) => (t.lv <= S.level && i < 6 ? i : best), 0);
+  const tier = normalTier(S.level);
   for (const hero of S.team) for (const slot of ADMIN_SLOTS) adminGive(`${slot}_${tier}_0`, hero, quality, plus);
 }
 

@@ -58,8 +58,8 @@ function migrate() {
   if (S.v >= 2) return;
   S.inv = S.inv.filter(it => ITEMS[it.id]);
   for (const it of S.inv) {
-    const t = ITEMS[it.id].tier;
-    it.lv = Math.max(1, TIERS[t].lv, Math.min(S.level, TIERS[t].lv + 19));
+    const t0 = tierLv(ITEMS[it.id]);
+    it.lv = Math.max(1, t0, Math.min(S.level, t0 + 19));
     it.q = 0; it.aff = {};
     it.plus = Math.min(BALANCE.maxPlus, it.plus || 0);
   }
@@ -87,11 +87,11 @@ function rollAffixes(slot, quality, bonus = 0) {
 /** Tạo một món đồ (chưa bỏ vào kho). */
 function makeItem(id, lv, quality = 0) {
   const def = ITEMS[id];
-  return { id, lv: Math.max(1, Math.round(lv), TIERS[def.tier].lv), q: quality, plus: 0, aff: rollAffixes(def.slot, quality) };
+  return { id, lv: Math.max(1, Math.round(lv), tierLv(def)), q: quality, plus: 0, aff: rollAffixes(def.slot, quality) };
 }
 /** Bỏ đồ vào kho: nhận id (đồ thường) hoặc món đã tạo sẵn. */
 function addItem(item) {
-  const it = typeof item === 'string' ? makeItem(item, Math.max(1, TIERS[ITEMS[item].tier].lv), 0) : item;
+  const it = typeof item === 'string' ? makeItem(item, Math.max(1, tierLv(ITEMS[item])), 0) : item;
   it.uid = S.uid++; S.inv.push(it);
   (S.seen = S.seen || {})[it.id] = true;
   return it;
@@ -102,7 +102,7 @@ function ownerOf(uid) {
   return null;
 }
 /** Cấp nhân vật cần để mặc. */
-const itemReq = it => Math.max(TIERS[ITEMS[it.id].tier].lv, it.lv - 3);
+const itemReq = it => Math.max(tierLv(ITEMS[it.id]), it.lv - 3);
 function equipItem(heroId, uid) {
   const it = getItem(uid), def = ITEMS[it.id];
   if (!S.admin && S.level < itemReq(it)) return false;
@@ -134,7 +134,7 @@ const shopPrice = (tier, lv) => Math.round(Math.max((150 + lv * 40 + lv * lv * 3
 /** Giá đá ở cửa hàng: theo cấp người chơi. */
 const stonePrice = i => STONES[i].price && Math.round(Math.max(STONES[i].price, killGold(S.level) * STONES[i].kills));
 /** Cấp của đồ đang bán: theo cấp nhân vật, trong khoảng của phẩm đó. */
-const shopLevel = tier => Math.max(1, TIERS[tier].lv, Math.min(Math.floor(S.level / 5) * 5, tier < 5 ? TIERS[tier].lv + 19 : MAX_LEVEL));
+const shopLevel = tier => Math.max(1, TIERS[tier].lv, Math.min(Math.floor(S.level / 5) * 5, tier < 10 ? TIERS[tier].lv + 19 : MAX_LEVEL));
 const sellPrice = it => Math.round(shopPrice(ITEMS[it.id].tier, it.lv) * 0.2 * QUALITY[it.q].mult ** 3);
 
 const wornBy = heroId => Object.values(S.equip[heroId] || {}).map(getItem);
@@ -260,11 +260,13 @@ const pressure = lv => 1 + Math.max(0, lv - 20) / 600;
 /** Chỉ số một tướng "chuẩn" ở cấp lv mặc đủ 4 món cùng cấp, nâng +plus, phẩm chất hệ số quality. */
 function refStats(lv, plus = 0, quality = 1) {
   const st = { ...baseUnit(lv), crit: 8, critDmg: 200 };
-  const tier = Math.min(5, Math.floor(lv / 20));
+  // quái từ Lv140 mạnh lên theo phẩm đồ mới, nhưng chỉ nửa phần: đồ phẩm mới vẫn cho người chơi lợi thế
+  const tier = Math.min(5, Math.floor(lv / 20)), nt = normalTier(lv);
+  const lift = nt > 5 ? (1.7 + (TIERS[nt].mult - 1.7) * 0.5) / 1.7 : 1;
   const up = 1 + plus * BALANCE.upgradeStep, slow = 1 + plus * BALANCE.upgradeStep / 2;
   for (const slot of Object.keys(SLOTS)) {
     for (const [k, v] of Object.entries(itemBase(slot, tier, lv))) {
-      st[k] += k === 'crit' || k === 'critDmg' || k === 'enRegen' ? v * slow : v * up * quality;
+      st[k] += k === 'crit' || k === 'critDmg' || k === 'enRegen' ? v * slow : v * up * quality * lift;
     }
   }
   return st;
@@ -352,7 +354,7 @@ function rollQuality(source) {
 }
 /** Mảnh bộ: từ Lv80 là bộ Thần/Thánh, từ Lv120 có thể ra Chí Tôn. */
 function randomSetPiece(lv, supreme = false) {
-  const pool = SETS.map((set, i) => i).filter(i => (supreme ? SETS[i].supreme : !SETS[i].supreme && TIERS[SETS[i].tier].lv <= lv));
+  const pool = SETS.map((set, i) => i).filter(i => (supreme === 'eternal' ? SETS[i].eternal : supreme ? SETS[i].supreme && !SETS[i].eternal : !SETS[i].supreme && TIERS[SETS[i].tier].lv <= lv));
   return makeItem(`set_${pick(pool)}_${pick(Object.keys(SLOTS))}`, lv, rollQuality('boss'));
 }
 const SET_ODDS = { normal: 0.008, elite: 0.03, leader: 0.07, boss: 0.18, quest: 0.05, questBoss: 0.35 };
@@ -369,9 +371,10 @@ function withPlus(item, source) {
 const rollItem = (lv, source) => withPlus(rollBaseItem(lv, source), source);
 function rollBaseItem(lv, source) {
   const strong = source === 'boss' || source === 'questBoss';
+  if (lv >= 180 && Math.random() < SET_ODDS[source] * 0.1) return randomSetPiece(lv, 'eternal');
   if (lv >= 120 && Math.random() < SET_ODDS[source] * 0.18) return randomSetPiece(lv, true);
   if (lv >= 80 && Math.random() < SET_ODDS[source]) return randomSetPiece(lv);
-  const tier = Math.min(5, Math.floor(lv / 20)), slot = pick(Object.keys(SLOTS));
+  const tier = normalTier(lv), slot = pick(Object.keys(SLOTS));
   const rare = Math.random() < (strong ? 0.85 : source === 'normal' ? 0.25 : 0.6);
   const pool = Object.values(ITEMS).filter(d => d.set === null && d.tier === tier && d.slot === slot && d.dropOnly === rare);
   return makeItem(pick(pool).id, lv, rollQuality(source));

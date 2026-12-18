@@ -10,7 +10,17 @@ const TIERS = [
   { name: 'Thần Phẩm', color: '#ffa53d', lv: 80,  mult: 1.55 },
   { name: 'Thánh Phẩm', color: '#ff6b5a', lv: 100, mult: 1.7 },
   { name: 'Chí Tôn',   color: '#ff4fd0', lv: 120, mult: 2.1 },
+  { name: 'Đế Phẩm',   color: '#ffd23a', lv: 140, mult: 1.85 },
+  { name: 'Thiên Đạo', color: '#5affea', lv: 160, mult: 2.0 },
+  { name: 'Hồng Mông', color: '#ff8a3a', lv: 180, mult: 2.15 },
+  { name: 'Vĩnh Hằng', color: '#fffbe0', lv: 200, mult: 2.35 },
 ];
+/* Phẩm đồ thường theo cấp: 0–5 mỗi 20 cấp tới 139, rồi Đế Phẩm 140, Thiên Đạo 160, Hồng Mông 180, Vĩnh Hằng 200.
+   (Chí Tôn — phẩm 6 — chỉ có ở các bộ.) */
+const normalTier = lv => (lv >= 200 ? 10 : lv >= 180 ? 9 : lv >= 160 ? 8 : lv >= 140 ? 7 : Math.min(5, Math.floor(lv / 20)));
+const NORMAL_TIERS = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10];
+/** Cấp tối thiểu của một món: bộ Vĩnh Hằng mở từ Lv180 dù mang phẩm Vĩnh Hằng. */
+const tierLv = d => (d.lv != null ? d.lv : TIERS[d.tier].lv);
 
 /* Loại vũ khí: hệ số chỉ số và chỉ số riêng của loại. */
 const WEAPONS = {
@@ -20,7 +30,12 @@ const WEAPONS = {
   spear: { name: 'Thương', atk: 0.95, pen: 1.9, crit: 0.8 },
   fist:  { name: 'Quyền Sáo', atk: 0.9, pen: 1, crit: 1.2, extra: (t, m) => ({ hp: 90 * m }) },
   staff: { name: 'Trượng', atk: 0.95, pen: 1, crit: 0.9, extra: t => ({ skill: 8 + t * 3 }) },
+  // loại mới (mã món riêng để không đụng mã cũ)
+  fan:    { name: 'Phiến', atk: 0.9, pen: 0.9, crit: 1.35, extra: t => ({ enRegen: 0.4 + t * 0.12 }) },
+  scythe: { name: 'Liêm Đao', atk: 1.12, pen: 1.3, crit: 0.85, extra: t => ({ lifesteal: 1 + t * 0.4 }) },
+  tome:   { name: 'Ma Thư', atk: 0.85, pen: 1.1, crit: 1, extra: t => ({ skill: 10 + t * 4 }) },
 };
+const NEW_KINDS = ['fan', 'scythe', 'tome'];
 
 /** Chỉ số gốc một món đồ: theo loại, phẩm và cấp của món đồ. */
 function itemBase(slot, tier, lv) {
@@ -45,8 +60,18 @@ const LINES = [
     ['Cửu U', '#cdbcff', '#180c38', '#9a4fff'], ['Thái Âm', '#e8fbff', '#14305e', '#6fe8ff'], ['Phần Thiên', '#ffe0a0', '#8a1500', '#ff5a1f']],
   [['Hỗn Độn', '#f0d8ff', '#25103f', '#ff5ad0'], ['Thần Hoàng', '#fff8d8', '#a85a00', '#ffcf3a'], ['Lôi Đế', '#e8e0ff', '#2a1a8a', '#8f9bff'],
     ['Thánh Quang', '#ffffff', '#b08a30', '#fff29a'], ['Tinh Hà', '#d8f8ff', '#0a1a50', '#5affea'], ['Huyết Hải', '#ffd0d0', '#6a0010', '#ff2a3a']],
+  [],   // Chí Tôn: chỉ có đồ bộ
+  [['Đế Vương', '#fff6c8', '#8a5a00', '#ffd23a'], ['Long Uyên', '#d8f4ff', '#0a3a6a', '#5ad0ff'], ['Bạch Hổ', '#ffffff', '#5a5a6a', '#e8e8ff'],
+    ['Chu Tước', '#ffe0c0', '#a81a0a', '#ff7a2a'], ['Huyền Vũ', '#d8ffe8', '#0a4a3a', '#3affb0'], ['Kỳ Lân', '#fff0d0', '#a8601a', '#ffb84a']],
+  [['Thiên Đạo', '#ffffff', '#3a5a8a', '#9ad8ff'], ['Luân Hồi', '#e8d8ff', '#2a1a5a', '#b88aff'], ['Nhật Nguyệt', '#fff8d8', '#6a3a8a', '#ffd86a'],
+    ['Thiên Cơ', '#e0fff8', '#0a5a5a', '#5affe0'], ['Tịch Diệt', '#f0e0e0', '#3a0a14', '#ff5a6a'], ['Càn Khôn', '#fff4e0', '#5a3a1a', '#ffcf7a']],
+  [['Hồng Mông', '#fff0e0', '#5a1a3a', '#ff8a5a'], ['Thái Sơ', '#ffffff', '#3a2a6a', '#d8b0ff'], ['Bàn Cổ', '#ffe8c0', '#5a2a0a', '#ffa84a'],
+    ['Tạo Hóa', '#e8fff0', '#1a5a3a', '#7affb8'], ['Hư Vô', '#e0e0ff', '#0a0a2a', '#8a8aff'], ['Thần Ma', '#ffd8e8', '#4a0a2a', '#ff4a9a']],
+  [['Vĩnh Hằng', '#ffffff', '#6a4a1a', '#fff2a0'], ['Bất Diệt', '#fff0f8', '#4a1a5a', '#ff9ae8'], ['Vô Cực', '#f0f8ff', '#1a2a5a', '#a0e0ff'],
+    ['Thiên Địa', '#fffbe8', '#3a4a1a', '#d8ff7a'], ['Chư Thiên', '#ffffff', '#5a1a1a', '#ff9a7a'], ['Vạn Cổ', '#f8f0ff', '#2a1a4a', '#e8c8ff']],
 ];
 const SLOT_NOUNS = { armor: ['Khải', 'Bào'], pants: ['Khố', 'Chiến Ngoa'], ring: ['Giới', 'Ngọc Bội'] };
+const SLOT_NOUNS2 = { armor: ['Chiến Giáp', 'Pháp Y'], pants: ['Hộ Thối', 'Vân Ngoa'], ring: ['Hộ Phù', 'Pháp Giới'] };
 
 /* ----- Nội tại (từ Bảo Phẩm Lv40): [tên, mô tả, giá trị ở phẩm Bảo] ----- */
 const PERKS = {
@@ -74,6 +99,13 @@ const PERKS = {
   sunpierce:   ['Xuyên Nhật', () => 'Đòn chí mạng bỏ qua toàn bộ giáp', 1],
   sunder:      ['Phá Trận', v => `Mỗi đòn trúng bào ${v}% giáp đối thủ, cộng dồn tới 60%`, 3],
   bloodwar:    ['Huyết Chiến', v => `Dưới 50% máu: +${v}% sát thương và hút máu 8%`, 40],
+  // nội tại riêng của các bộ Vĩnh Hằng
+  eternity:    ['Vĩnh Hằng Bất Diệt', v => `Đòn chí tử để lại và hồi ${v}% máu (2 lần mỗi trận)`, 30],
+  starfall:    ['Tinh Vẫn', v => `Mỗi lần tung chiêu, ${v} sao băng giáng xuống đối thủ`, 4],
+  timewarp:    ['Nghịch Chuyển Thời Không', v => `Tung chiêu hoàn lại ${v}% năng lượng`, 25],
+  soulreap:    ['Thu Hồn', v => `Mỗi đòn trúng hồi ${v} năng lượng; hạ địch hồi 20% máu`, 2],
+  tidal:       ['Hải Triều', v => `Mỗi 5 giây được khiên 1 đòn và hồi ${v}% máu`, 3],
+  dragonsoul:  ['Long Hồn', v => `+${v}% sát thương và +${v}% giảm sát thương khi máu trên 70%`, 20],
 };
 const SLOT_PERKS = {
   sword: ['lifesteal', 'wound', 'burn', 'execute', 'pierce', 'combo', 'shock'],
@@ -93,6 +125,8 @@ const perkText = (id, v) => `${PERKS[id][0]}: ${PERKS[id][1](v)}`;
 
 /* ----- Các bộ: 5 bộ Chí Tôn Lv120 (đứng đầu danh sách) và 6 bộ Lv80–119 ----- */
 const SET = (name, tier, weapon, pal, two, perks, pieces, stat = null) => ({ name, tier, weapon, pal, two, perks, pieces, stat, supreme: tier === 6 });
+/* Bộ Vĩnh Hằng: phẩm Vĩnh Hằng nhưng mặc được từ Lv180. */
+const ETERNAL = (name, weapon, pal, two, perks, pieces, stat) => ({ ...SET(name, 10, weapon, pal, two, perks, pieces, stat), supreme: true, eternal: true, lv: 180 });
 const SETS = [
   SET('Tru Tiên Kiếm Trận', 6, 'sword', ['#fff2f2', '#a8102c', '#ff4f6d'], { atkPct: 15 }, { swordrain: 6 }, ['Tru Tiên Kiếm', 'Lục Tiên Bào', 'Hãm Tiên Khố', 'Tuyệt Tiên Giới'], 'atk'),
   SET('Hậu Nghệ Xuyên Nhật', 6, 'bow', ['#fff6c8', '#b36200', '#ffd23a'], { critDmg: 35 }, { sunpierce: 1 }, ['Xạ Nhật Thần Cung', 'Kim Ô Vũ Y', 'Kim Ô Khố', 'Thái Dương Giới'], 'crit'),
@@ -105,6 +139,15 @@ const SETS = [
   SET('Cửu U Minh Chủ', 5, 'staff', ['#d9c8ff', '#14082e', '#a45bff'], { skill: 15 }, { lifesteal: 10, wound: 40 }, ['Cửu U Trượng', 'Minh Chủ Bào', 'Minh Chủ Khố', 'Minh Chủ Giới']),
   SET('Thái Dương Thần Quân', 5, 'sword', ['#fff8d8', '#b04a00', '#ffcf3a'], { critDmg: 30 }, { combo: 25 }, ['Thái Dương Kiếm', 'Thần Quân Khải', 'Thần Quân Khố', 'Thần Quân Giới']),
   SET('Bất Động Minh Vương', 5, 'fist', ['#d8fff0', '#0f6b52', '#35e0a0'], { hpPct: 16 }, { guard: 4, thorns: 15 }, ['Minh Vương Quyền', 'Minh Vương Giáp', 'Minh Vương Hộ Thối', 'Minh Vương Niệm Châu']),
+  /* ----- Vĩnh Hằng (Lv180+): mạnh nhất game ----- */
+  ETERNAL('Vĩnh Hằng Thiên Đế', 'sword', ['#ffffff', '#8a6a10', '#fff2a0'], { atkPct: 22, hpPct: 10 }, { eternity: 30, swordrain: 8 }, ['Thiên Đế Kiếm', 'Thiên Đế Long Bào', 'Thiên Đế Ngự Khố', 'Thiên Đế Ấn Giới'], 'atk'),
+  ETERNAL('Tinh Thần Vĩnh Dạ', 'tome', ['#f0f0ff', '#1a1a5a', '#9aa8ff'], { skill: 30, critDmg: 40 }, { starfall: 4, timewarp: 25 }, ['Tinh Thần Ma Thư', 'Vĩnh Dạ Tinh Bào', 'Vĩnh Dạ Tinh Khố', 'Vĩnh Dạ Tinh Giới'], 'crit'),
+  ETERNAL('Minh Vương Thu Hồn', 'scythe', ['#e0fff8', '#0a3a3a', '#6ff0d8'], { lifesteal: 6, atkPct: 15 }, { soulreap: 2, wound: 60 }, ['Thu Hồn Liêm Đao', 'Minh Phủ Hắc Bào', 'Minh Phủ Hộ Thối', 'Luân Hồi Giới'], 'atk'),
+  ETERNAL('Hải Hoàng Bất Tử', 'spear', ['#e0f4ff', '#0a2a6a', '#3aa8ff'], { hpPct: 25, armorPct: 20 }, { tidal: 3, block: 25 }, ['Hải Hoàng Tam Xoa Kích', 'Hải Hoàng Long Lân Giáp', 'Hải Hoàng Ngư Lân Khố', 'Hải Hoàng Trân Châu'], 'hp'),
+  ETERNAL('Tổ Long Khai Thiên', 'saber', ['#fff0d0', '#6a1a00', '#ffb84a'], { atkPct: 18, penPct: 25 }, { dragonsoul: 20, sunder: 4 }, ['Tổ Long Khai Thiên Đao', 'Tổ Long Lân Giáp', 'Tổ Long Chiến Khố', 'Tổ Long Châu'], 'pen'),
+  ETERNAL('Thái Cực Vô Cực', 'fan', ['#ffffff', '#1a1030', '#e38bff'], { enRegen: 2, critDmg: 30 }, { timewarp: 20, energize: 40 }, ['Thái Cực Âm Dương Phiến', 'Vô Cực Đạo Bào', 'Vô Cực Vân Ngoa', 'Hỗn Nguyên Châu'], 'crit'),
+  ETERNAL('Thánh Linh Thiên Sứ', 'bow', ['#fffbe8', '#8a6a3a', '#fff29a'], { critDmg: 45, hpPct: 12 }, { sunpierce: 1, eternity: 20 }, ['Thánh Linh Cung', 'Thiên Sứ Lục Dực Giáp', 'Thiên Sứ Thánh Khố', 'Thánh Linh Giới'], 'crit'),
+  ETERNAL('Bàn Cổ Bất Hoại', 'fist', ['#fff4e0', '#4a2a0a', '#ffa84a'], { armorPct: 30, hpPct: 18 }, { thorns: 25, guard: 4, dragonsoul: 12 }, ['Bàn Cổ Quyền Sáo', 'Bàn Cổ Kim Thân', 'Bàn Cổ Hộ Thối', 'Bàn Cổ Thần Ấn'], 'armor'),
 ];
 const setBonusText = s => [
   `2 món: ${Object.entries(s.two).map(([k, v]) => `${STAT_NAMES[k]} +${v}${PERCENT_STATS.has(k) ? '%' : ''}`).join(', ')}`,
@@ -132,6 +175,17 @@ const ITEMS = {};
           const perk = tier >= 2 && li > 0 ? list[(li * 3 + n + tier + Math.floor(seed * 2)) % list.length] : null;
           ITEMS[id] = { id, slot, tier, name, bias, pal, wtype, shape: slot === 'sword' ? li % 3 : (li * 2 + n) % 5, perk, dropOnly: li > 0, set: null };
         }
+        // thêm chủng loại: 3 loại vũ khí mới, 2 kiểu giáp/quần/nhẫn mới (luôn chỉ rơi, có nội tại từ Bảo Phẩm)
+        const extra = slot === 'sword' ? NEW_KINDS : SLOT_NOUNS2[slot];
+        extra.forEach((noun, n) => {
+          const id = `${slot}_${tier}_x${li}_${n}`, wtype = slot === 'sword' ? noun : null;
+          const bias = {};
+          Object.keys(itemBase(slot, 0, 1)).forEach((k, i) => { bias[k] = 1.02 + noise(li * 5 + n + i * 3, tier + 40) * 0.3; });
+          const list = SLOT_PERKS[slot];
+          const perk = tier >= 2 ? list[(li * 2 + n * 3 + tier + 1) % list.length] : null;
+          ITEMS[id] = { id, slot, tier, name: `${line} ${slot === 'sword' ? WEAPONS[noun].name : noun}`, bias, pal, wtype,
+            shape: slot === 'sword' ? (li + n) % 3 : (li * 3 + n + 1) % 5, perk, dropOnly: true, set: null };
+        });
       });
     });
   }
@@ -142,7 +196,8 @@ const ITEMS = {};
       for (const k of Object.keys(itemBase(slot, 0, 1))) bias[k] = k === set.stat ? 1.35 : 1.15;
       const list = SLOT_PERKS[slot];
       ITEMS[id] = { id, slot, tier: set.tier, name: set.pieces[n], bias, pal: set.pal, wtype: slot === 'sword' ? set.weapon : null,
-        shape: (i + n) % (slot === 'sword' ? 3 : 5), perk: list[(i + n) % list.length], dropOnly: true, set: i };
+        shape: (i + n) % (slot === 'sword' ? 3 : 5), perk: list[(i + n) % list.length], dropOnly: true, set: i,
+        supreme: !!set.supreme, eternal: !!set.eternal, lv: set.lv };
     });
   });
 })();

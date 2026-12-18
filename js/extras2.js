@@ -59,7 +59,7 @@ const BULK_RULES = [
   ['low', 'Mọi đồ thấp hơn cấp bạn ≥ 20', it => it.lv <= S.level - 20],
 ];
 /** Đồ được phép dọn: không đang mặc, không đồ bộ, không Chí Tôn, chưa nâng từ +5. */
-const bulkSafe = it => !ownerOf(it.uid) && ITEMS[it.id].set === null && ITEMS[it.id].tier < 6 && it.plus < 5;
+const bulkSafe = it => !ownerOf(it.uid) && !(S.lock && S.lock[it.uid]) && ITEMS[it.id].set === null && ITEMS[it.id].tier < 6 && it.plus < 5;
 const salvageOf = it => { const t = ITEMS[it.id].tier; return [1 + it.q + Math.floor(it.plus / 2), t >= 3 ? 1 + Math.floor(it.q / 2) : 0, t >= 5 && it.q >= 2 ? 1 : 0, 0]; };
 function bulkModal(after) {
   const pickRule = UI.bulk || 'q0', rule = BULK_RULES.find(r => r[0] === pickRule) || BULK_RULES[0];

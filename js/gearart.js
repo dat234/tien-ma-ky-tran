@@ -122,7 +122,7 @@ function itemArt(id) {
   }
   let front = '';
   if (d.tier >= 4) for (const [x, y, r] of [[30, 42, 10], [168, 56, 8], [160, 166, 11], [36, 156, 7]]) front += sparkle(x, y, r);
-  const turn = d.slot === 'sword' && d.wtype !== 'fist' ? `rotate(${d.wtype === 'bow' ? -25 : 40} 100 100)` : '';
+  const turn = d.slot === 'sword' && !['fist', 'tome', 'fan'].includes(d.wtype) ? `rotate(${d.wtype === 'bow' ? -25 : 40} 100 100)` : '';
   const url = svgURL(back + `<g transform="${turn}">${body}</g>` + front, defs);
   artCache.set(id, url);
   return url;

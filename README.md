@@ -57,3 +57,11 @@ Tiến trình lưu trong trình duyệt.
 - Độ khó, độ cày, tỉ lệ gặp quái: `BALANCE` trong js/data.js; `RANK`, `questBoost` trong js/state.js
 - Mốc năng lượng: `SKILL_COST` trong js/data.js
 - Phẩm bậc, đặc quyền và trần đặc quyền: `TIERS`, `PERKS`, `PERK_CAP` trong js/items.js
+
+## Bản mở rộng: 3 hệ mới, phẩm đồ tới Lv200, bộ Vĩnh Hằng
+- **Hệ mới:** Thủy (hồi máu, khống chế), Tinh Tú (chí mạng, năng lượng), U Hồn (hút máu, rút năng lượng), mỗi hệ có quái riêng ở các vùng.
+- **Tướng mới:** Lạc Thần (Lv50), Merlin (Lv92), Mạnh Bà (Lv112), Poseidon (Lv136), Tử Vi Tinh Quân (Lv172), Thanatos (Lv192).
+- **Phẩm đồ:** thêm Đế Phẩm 140, Thiên Đạo 160, Hồng Mông 180, Vĩnh Hằng 200 (đủ mốc 0-20-40-...-200).
+- **Chủng loại:** thêm vũ khí Phiến, Liêm Đao, Ma Thư cùng giáp/quần/nhẫn kiểu mới, tổng ~1.300 món.
+- **8 bộ Vĩnh Hằng (Lv180+):** Thiên Đế, Tinh Thần Vĩnh Dạ, Minh Vương Thu Hồn, Hải Hoàng Bất Tử, Tổ Long Khai Thiên, Thái Cực Vô Cực, Thánh Linh Thiên Sứ, Bàn Cổ Bất Hoại, với 6 nội tại riêng.
+- **Kho đồ:** lọc theo phẩm/đồ bộ/chưa mặc/đã khóa, xếp theo cấp/phẩm/lực chiến/mới nhặt, khóa đồ chống bán và dọn nhầm.

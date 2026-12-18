@@ -126,6 +126,6 @@ const PRICE_KILLS = {
   hero:  [[1, 16], [60, 40], [120, 110], [160, 220], [200, 320]],  // tướng ở quán
 };
 /** Hệ số giá theo phẩm: Phàm → Chí Tôn. Thánh Phẩm Lv200 ~ chục tỷ. */
-const TIER_PRICE = [1, 1.5, 2.3, 3.5, 5.5, 9, 15];
+const TIER_PRICE = [1, 1.5, 2.3, 3.5, 5.5, 9, 15, 22, 34, 52, 80];
 const heroGold = lv => Math.round(killGold(lv) * lerpAt(PRICE_KILLS.hero, lv) / 100) * 100;
 const expNeed = lv => Math.round(killExp(lv) * curve('fights', lv));

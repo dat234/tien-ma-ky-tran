@@ -206,7 +206,7 @@ function codexScreen() {
   const all = Object.values(ITEMS);
   const list = all.filter(d => (C_.kind === 'set' ? d.set !== null : d.tier === C_.tier && (C_.kind === 'all' || d.wtype === C_.kind || d.slot === C_.kind)));
   const d = list.find(x => x.id === C_.pick) || list[0];
-  const lv = d && Math.max(1, TIERS[d.tier].lv);
+  const lv = d && Math.max(1, tierLv(d));
   const seen = S.seen || {};
   screen(`${topbar(`📖 Sổ trang bị <small>· đã gặp ${Object.keys(seen).filter(id => ITEMS[id]).length}/${all.length}</small>`)}
     <div class="tabs">${TIERS.map((t, i) => `<button class="${C_.kind !== 'set' && C_.tier === i ? 'on' : ''}" style="color:${t.color}" data-act="tier" data-t="${i}">${t.name} Lv${t.lv}</button>`).join('')}</div>
@@ -214,7 +214,7 @@ function codexScreen() {
     <div class="bag">
       <div class="panel grid">${list.map(x => `<div class="cell ${d && x.id === d.id ? 'sel' : ''} ${seen[x.id] ? '' : 'unseen'}" data-act="item" data-id="${x.id}">${itemIcon(x.id)}<small>${x.name}</small></div>`).join('') || '<p>Phẩm này không có loại đó.</p>'}</div>
       <div class="panel detail">${d ? `${S.admin ? `<div class="tabs">${S.team.map(h => `<button class="gold" data-act="take" data-h="${h}">Lấy món này cho ${HEROES[h].name}</button>`).join('')}</div>` : ''}${itemDetail({ id: d.id, lv, q: 0, plus: 0, aff: {}, uid: -1 })}
-        <p><small>${d.dropOnly ? `Chỉ rơi từ quái Lv ${lv}+ hoặc thưởng nhiệm vụ${d.tier >= 6 ? ' (rất hiếm, boss dễ rơi hơn)' : ''}.` : 'Bán ở cửa hàng.'}<br>Chỉ số trên là bản Thường +0 ở Lv ${lv}; đồ rơi có thể kèm sao, chỉ số phụ và sẵn tối đa +5.</small></p>` : ''}</div>
+        <p><small>${d.dropOnly ? `Chỉ rơi từ quái Lv ${lv}+ hoặc thưởng nhiệm vụ${d.eternal ? ' (từ Lv180, cực hiếm, boss dễ rơi hơn)' : d.supreme ? ' (rất hiếm, boss dễ rơi hơn)' : ''}.` : 'Bán ở cửa hàng.'}<br>Chỉ số trên là bản Thường +0 ở Lv ${lv}; đồ rơi có thể kèm sao, chỉ số phụ và sẵn tối đa +5.</small></p>` : ''}</div>
     </div>`, {
     ...NAV,
     tier: x => { C_.tier = +x.t; if (C_.kind === 'set') C_.kind = 'all'; codexScreen(); },
@@ -226,7 +226,7 @@ function codexScreen() {
 
 /* ----- Kết thúc trận rồi tới nhận thưởng ----- */
 /** Độ hiếm để làm hiệu ứng: 0 thường · 1 Sử Thi · 2 Truyền Thuyết hoặc đồ bộ · 3 Chí Tôn. */
-const rarity = it => (ITEMS[it.id].tier >= 6 ? 3 : ITEMS[it.id].set !== null || it.q >= 4 ? 2 : it.q >= 3 || it.plus >= 4 ? 1 : 0);
+const rarity = it => { const d = ITEMS[it.id]; return d.eternal ? 4 : d.supreme ? 3 : d.set !== null || it.q >= 4 || d.tier >= 9 ? 2 : it.q >= 3 || it.plus >= 4 || d.tier >= 7 ? 1 : 0; };
 
 function resultScreen(win, info, log, next) {
   const el = document.createElement('div');
@@ -250,7 +250,7 @@ function rewardScreen(r, buttons) {
     <div class="rewards"><span>${ico('gold')} +${fmt(r.gold)}</span><span>${ico('exp')} +${fmt(r.exp)} EXP</span>${r.stones.map((n, i) => (n ? `<span style="color:${STONES[i].color}">◆ ${STONES[i].name} +${n}</span>` : '')).join('')}</div>
     ${r.levelUps ? `<p class="lvup">✨ Thăng ${r.levelUps} cấp! Hiện tại Lv ${S.level}</p>` : ''}
     <div class="loot-row">${r.items.map((it, i) => `<div class="drop r${rarity(it)}" style="animation-delay:${0.25 + i * 0.35}s">
-      <mark>${rarity(it) ? ['', 'SỬ THI!', 'CỰC HIẾM!', '✦ CHÍ TÔN ✦'][rarity(it)] : '&nbsp;'}</mark><div class="dicon">${itemIcon(it)}</div><small>${itemTitle(it)}${it.plus ? ' +' + it.plus : ''}<br>${QUALITY[it.q].name} · Lv ${it.lv}</small></div>`).join('')}</div>
+      <mark>${rarity(it) ? ['', 'SỬ THI!', 'CỰC HIẾM!', '✦ CHÍ TÔN ✦', '✦ VĨNH HẰNG ✦'][rarity(it)] : '&nbsp;'}</mark><div class="dicon">${itemIcon(it)}</div><small>${itemTitle(it)}${it.plus ? ' +' + it.plus : ''}<br>${QUALITY[it.q].name} · Lv ${it.lv}</small></div>`).join('')}</div>
     ${r.equipped ? `<p class="note-s">🛡 Đã tự động mặc ${r.equipped} món tốt hơn</p>` : ''}
     ${r.notes.map(n => `<p class="note-s">${n}</p>`).join('')}
     <div class="row">${buttons.map(([label], i) => `<button class="${i === buttons.length - 1 ? 'gold' : ''}" data-b="${i}">${label}</button>`).join('')}</div>`;
@@ -267,8 +267,8 @@ function rewardScreen(r, buttons) {
     setTimeout(() => {
       if (!el.isConnected) return;
       const box = el.querySelectorAll('.drop .icon')[i].getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
-      SFX.rare(level);
-      FX.flash(level >= 3 ? '#ff7ae0' : level === 2 ? '#ffb03a' : '#c77dff', 0.5 + level * 0.3);
+      SFX.rare(Math.min(3, level));
+      FX.flash(level >= 4 ? '#fffbe0' : level >= 3 ? '#ff7ae0' : level === 2 ? '#ffb03a' : '#c77dff', 0.5 + level * 0.3);
       for (let k = 0; k < level * 3; k++) {
         const color = level >= 3 ? RAINBOW[k % 7] : level === 2 ? '#ffd23a' : '#d9a0ff';
         setTimeout(() => { FX.ring(x, y, color, 90 + k * 20, 0.7); FX.burst(x, y, color, 26, 340, 5); }, k * 130);
