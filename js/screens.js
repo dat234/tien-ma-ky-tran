@@ -250,7 +250,7 @@ function rewardScreen(r, buttons) {
     <div class="rewards"><span>${ico('gold')} +${fmt(r.gold)}</span><span>${ico('exp')} +${fmt(r.exp)} EXP</span>${r.stones.map((n, i) => (n ? `<span style="color:${STONES[i].color}">◆ ${STONES[i].name} +${n}</span>` : '')).join('')}</div>
     ${r.levelUps ? `<p class="lvup">✨ Thăng ${r.levelUps} cấp! Hiện tại Lv ${S.level}</p>` : ''}
     <div class="loot-row">${r.items.map((it, i) => `<div class="drop r${rarity(it)}" style="animation-delay:${0.25 + i * 0.35}s">
-      ${rarity(it) ? `<mark>${['', 'SỬ THI!', 'CỰC HIẾM!', '✦ CHÍ TÔN ✦'][rarity(it)]}</mark>` : ''}${itemIcon(it)}<small>${itemTitle(it)}${it.plus ? ' +' + it.plus : ''}<br>${QUALITY[it.q].name} · Lv ${it.lv}</small></div>`).join('')}</div>
+      <mark>${rarity(it) ? ['', 'SỬ THI!', 'CỰC HIẾM!', '✦ CHÍ TÔN ✦'][rarity(it)] : '&nbsp;'}</mark><div class="dicon">${itemIcon(it)}</div><small>${itemTitle(it)}${it.plus ? ' +' + it.plus : ''}<br>${QUALITY[it.q].name} · Lv ${it.lv}</small></div>`).join('')}</div>
     ${r.equipped ? `<p class="note-s">🛡 Đã tự động mặc ${r.equipped} món tốt hơn</p>` : ''}
     ${r.notes.map(n => `<p class="note-s">${n}</p>`).join('')}
     <div class="row">${buttons.map(([label], i) => `<button class="${i === buttons.length - 1 ? 'gold' : ''}" data-b="${i}">${label}</button>`).join('')}</div>`;
