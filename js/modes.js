@@ -11,8 +11,9 @@ function modesScreen() {
       ${card('solo', 'fight', 'Lôi Đài Đơn Đấu', 'Một chọi một với cao thủ khác. Đặt cược vàng, thắng ăn tiền.', `${arenaTitle()} · ${ar.points} điểm · ${ar.wins} thắng / ${ar.losses} thua`)}
       ${card('team', 'hunt', 'Lôi Đài Đội Đấu', 'Đội của bạn đấu đội đối thủ, đổi tướng tùy ý. Thưởng Linh Phù gấp đôi.', `Đội hiện tại: ${S.team.map(id => HEROES[id].name).join(', ')}`)}
       ${card('abyss', 'boss', 'Vực Sâu', 'Xuống càng sâu càng nguy hiểm. Máu không hồi giữa các tầng, mỗi tầng chọn một phúc lành.', `Sâu nhất: tầng ${ab.best || 0}${ab.run ? ` · đang ở tầng ${ab.run.floor}` : ''}`)}
+      ${card('realm', 'stone', 'Bí Cảnh', 'Mỗi ngày mở cửa khác nhau: Kim Khố (vàng), Linh Thạch Động (đá), Hồn Điện (Hồn Tinh, đan dược). 3 lượt/ngày.', `Hôm nay còn ${realmData().left}/3 lượt`)}
       ${card('recruit', 'hero', 'Quán Tướng', 'Mua tướng mới và xem tướng nào nhận được từ nhiệm vụ.', `${S.heroes.length}/${Object.keys(HEROES).length} nhân vật`)}
-    </div>`, { ...NAV, solo: () => arenaScreen(false), team: () => arenaScreen(true), abyss: abyssScreen, recruit: recruitScreen });
+    </div>`, { ...NAV, solo: () => arenaScreen(false), team: () => arenaScreen(true), abyss: abyssScreen, recruit: recruitScreen, realm: realmScreen });
 }
 
 /* ----- Lôi đài ----- */

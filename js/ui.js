@@ -211,7 +211,7 @@ function villageScreen() {
       </div>
     </div>`, {
     story: storyBook, quests: () => questScreen(S.map), world: worldScreen, heroes: heroScreen, bag: bagScreen, shop: shopScreen, help: helpModal, rename: renameModal, chief: chiefModal, codex: codexScreen, switch: titleScreen, admin: adminScreen, modes: modesScreen, team: () => formationScreen(),
-    hunt: () => startBattle(wildBattle(S.map, 'Săn quái'), villageScreen),
+    hunt: () => huntMenu(),
     sound: () => { S.sound = !S.sound; save(); villageScreen(); },
     cloud: () => cloudModal(villageScreen),
     daily: () => dailyScreen(),
@@ -343,13 +343,14 @@ function bagScreen() {
   }
   screen(`${topbar('🎒 Trang bị')}
     ${heroStrip(UI.hero, 'hero')}
-    <div class="tabs">${equipButtons()}<span></span>${[['all', 'Tất cả'], ...Object.entries(SLOTS).map(([k, v]) => [k, v.name])].map(([k, n]) => `<button class="${UI.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${n}</button>`).join('')}</div>
+    <div class="tabs">${equipButtons()}<button data-act="bulk">🧹 Dọn kho nhanh</button><span></span>${[['all', 'Tất cả'], ...Object.entries(SLOTS).map(([k, v]) => [k, v.name])].map(([k, n]) => `<button class="${UI.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${n}</button>`).join('')}</div>
     <div class="bag">
       <div class="panel grid">${list.map(i => `<div class="cell ${i.uid === UI.selItem ? 'sel' : ''}" data-act="item" data-u="${i.uid}">${itemIcon(i)}${ownerOf(i.uid) ? `<em>${HEROES[ownerOf(i.uid)].icon}</em>` : ''}</div>`).join('')}</div>
       <div class="panel detail">${detail}</div>
     </div>`, {
     ...NAV,
     hero: d => { UI.hero = d.id; bagScreen(); },
+    bulk: () => bulkModal(bagScreen),
     filter: d => { UI.filter = d.f; bagScreen(); },
     ...equipActions(bagScreen),
     item: d => { UI.selItem = +d.u; bagScreen(); },

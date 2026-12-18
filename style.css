@@ -684,3 +684,16 @@ mark.dot { position: absolute; top: 4px; right: 18px; width: 12px; height: 12px;
   .potions button { min-width: 0; padding: 3px 8px; }
   .battle .potions { grid-column: 1 / -1; }
 }
+/* ----- Săn liên tục, dọn kho, Bí Cảnh ----- */
+.huntbar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 70; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center;
+  padding: 6px 12px; border-radius: 14px; background: #120a24ee; border: 1px solid var(--gold); box-shadow: 0 0 18px #ffd77855; font-size: 13px; max-width: 96vw; }
+.huntbar b { color: var(--gold); }
+.huntbar button { padding: 4px 10px; font-size: 12px; }
+.bulk { max-width: 560px; text-align: center; }
+.bulk .tabs { flex-wrap: wrap; }
+.bulk .dim { opacity: .75; font-size: 13px; }
+.realms { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; max-width: 1000px; margin: 0 auto; padding: 0 12px 20px; }
+.realm { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.realm.closed { filter: grayscale(.8); opacity: .6; }
+.realm .row button { font-size: 12px; padding: 6px 10px; }
+@media (max-width: 600px) { .huntbar { bottom: 4px; font-size: 11px; gap: 6px; padding: 4px 8px; } }

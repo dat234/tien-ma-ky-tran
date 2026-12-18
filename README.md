@@ -11,6 +11,9 @@ Tiến trình lưu trong trình duyệt.
 - **Kinh tế vàng** tăng theo hàm mũ: cuối game đồ Thánh/Chí Tôn hàng tỷ – chục tỷ.
 - **Auto** ưu tiên ghép 5 ô thẳng để tạo ô đa sắc.
 - **☁ Tài khoản**: đăng nhập Google + lưu đám mây (Firebase, xem `HUONG_DAN_DANG_NHAP.md`), hoặc mã chuyển dữ liệu giữa các máy.
+- **Săn liên tục**: tự đánh, tự nhận thưởng, dừng khi thua hoặc bấm ⏹.
+- **Dọn kho nhanh**: bán hoặc phân giải hàng loạt đồ yếu thành đá (không đụng đồ đang mặc, đồ bộ, Chí Tôn, đồ +5).
+- **Bí Cảnh** theo ngày trong tuần: Kim Khố (vàng), Linh Thạch Động (đá), Hồn Điện (Hồn Tinh, đan) — 3 lượt/ngày.
 - Chơi trên điện thoại qua Wi-Fi nhà: chạy `ChoiTrenDienThoai.bat`.
 
 ## Luật chính
