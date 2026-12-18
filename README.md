@@ -1,0 +1,46 @@
+# Tiên Ma Kỳ Trận
+
+Game ghép ngọc đối kháng 10x10 (tu tiên + ma pháp châu Âu). Mở `index.html` bằng Chrome/Edge là chơi được, không cần cài gì.
+Tiến trình lưu trong trình duyệt.
+
+## Luật chính
+- Hai bên đánh theo thời gian thực, mỗi bên một bàn cờ. Mỗi lúc chỉ một tướng đấu một quái.
+- Cấp tối đa 200, 10 bản đồ (Lv 1–199). Xong nhiệm vụ phải về báo trưởng làng mới nhận thưởng.
+- Nhiều tài khoản lưu riêng, chỉ mất khi bấm xóa. Có tài khoản Admin (mở hết bản đồ, đặt cấp, lấy mọi đồ, bất tử).
+- 7 hệ, 17 nhân vật; đổi tướng giữa trận (Q W E). 3 tướng gốc theo cốt truyện; 14 tướng còn lại xuất hiện lần lượt từ yếu đến mạnh, xen kẽ mua ở quán và thưởng nhiệm vụ (`HERO_PATH` trong js/heroes.js).
+- Mỗi vùng có bản đồ riêng: nhận việc ở làng, tới dấu X đỏ, về báo cáo; có việc lạ và kỳ ngộ.
+- Chế độ: lôi đài đơn/đội có đặt cược, Vực Sâu, chiêu mộ.
+- Cốt truyện: khai màn, mở và kết 10 chương, thoại trước boss, hồi kết; bỏ qua được, đọc lại ở nút 📖.
+- Thua không nhận gì. Boss cần cày thêm cấp, kiếm đồ và nâng cấp mới thắng được.
+- 380 trang bị, 7 phẩm bậc, 6 loại vũ khí, đặc quyền từ Lv40, đồ bộ từ Lv80, 5 bộ Chí Tôn ở Lv120.
+- Nâng cấp tối đa +10 bằng 4 loại đá; đồ rơi ra có thể sẵn tối đa +5.
+- Cửa hàng chỉ bán đồ Thường (chỉ số thấp nhất).
+
+## Cấu trúc
+| File | Nội dung |
+|---|---|
+| js/data.js | Tướng, kỹ năng, chỉ số theo cấp, đá nâng cấp, cân bằng |
+| js/items.js | Phẩm bậc, loại vũ khí, danh sách trang bị, đặc quyền, đồ bộ |
+| js/world.js | 10 map, 100 nhiệm vụ, cốt truyện, chiêu riêng của thống lĩnh và boss |
+| js/heroes.js | Nhân vật mới, bộ chiêu, phần phá bàn và hiệu ứng cộng thêm (`BOARD_BOOST`) |
+| js/story.js | Toàn bộ lời truyện và màn trình chiếu |
+| js/region.js | Bản đồ từng khu, địa danh, việc lạ, kỳ ngộ |
+| js/modes.js | Lôi đài, Vực Sâu, chiêu mộ |
+| js/vfx.js | Hiệu ứng từng chiêu: thần thú, trận pháp, thiên tượng (bảng `SHOWS`) |
+| js/heroart.js | Tranh nhân vật mới |
+| js/state.js | Lưu game, chỉ số nhân vật, sức mạnh quái, phần thưởng, tỉ lệ rơi |
+| js/board.js | Luật ghép, ô đặc biệt, vẽ bàn cờ |
+| js/battle.js | Sát thương, kỹ năng, đặc quyền, AI hai bên |
+| js/ui.js | Làng, bản đồ, kho đồ, cửa hàng |
+| js/screens.js | Màn mặc đồ, sổ trang bị, màn kết thúc và nhận thưởng |
+| js/admin.js | Tài khoản Admin và bảng điều khiển |
+| js/gfx.js | Biểu tượng ô cờ, hiệu ứng, âm thanh |
+| js/art.js | Tranh tướng, quái, boss (khai báo `CUSTOM_ART` để dùng ảnh riêng trong thư mục assets/) |
+| js/gearart.js | Tranh trang bị |
+| js/scene.js | Phong cảnh, nhân vật toàn thân, biểu tượng |
+| js/mapart.js | Đảo thế giới, địa danh, địa hình bản đồ nhiệm vụ |
+
+## Chỉnh nhanh
+- Độ khó, độ cày, tỉ lệ gặp quái: `BALANCE` trong js/data.js; `RANK`, `questBoost` trong js/state.js
+- Mốc năng lượng: `SKILL_COST` trong js/data.js
+- Phẩm bậc, đặc quyền và trần đặc quyền: `TIERS`, `PERKS`, `PERK_CAP` trong js/items.js

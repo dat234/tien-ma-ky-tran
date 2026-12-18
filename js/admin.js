@@ -1,0 +1,89 @@
+'use strict';
+/* ===== TÀI KHOẢN ADMIN: mở hết mọi thứ để trải nghiệm bản đồ, boss, trang bị. Lưu riêng, không đụng tài khoản thường. ===== */
+
+const ADMIN_SLOTS = Object.keys(SLOTS);
+
+function newAdmin() {
+  S = null;
+  newGame('fire');
+  Object.assign(S, { admin: true, name: 'Admin', heroes: Object.keys(HEROES), team: Object.keys(HEROES).slice(0, 3), teamMax: 3, autoEquip: false, god: false, oneHit: false });
+  S.inv = []; S.equip = {};
+  adminLevel(MAX_LEVEL);
+  S.team.forEach((hero, i) => adminWearSet(hero, i));
+  adminRefill();
+  save();
+}
+function adminLevel(lv) {
+  S.level = Math.max(1, Math.min(MAX_LEVEL, Math.round(lv) || 1));
+  S.exp = 0;
+}
+function adminRefill() { S.gold = 999e9; S.stones = [9999, 9999, 9999, 9999]; }
+
+/** Thêm một món rồi mặc ngay; món cũ đang mặc ở ô đó bị bỏ nếu không còn ai dùng, cho kho đỡ đầy. */
+function adminGive(id, hero, quality = 4, plus = BALANCE.maxPlus) {
+  const def = ITEMS[id];
+  const it = makeItem(id, Math.max(1, TIERS[def.tier].lv, S.level), quality);
+  it.plus = plus;
+  addItem(it);
+  if (hero) {
+    const old = (S.equip[hero] || {})[def.slot];
+    equipItem(hero, it.uid);
+    if (old && !ownerOf(old)) S.inv = S.inv.filter(x => x.uid !== old);
+  }
+  return it;
+}
+const adminWearSet = (hero, set) => ADMIN_SLOTS.forEach(slot => adminGive(`set_${set}_${slot}`, hero));
+/** Đồ đúng cấp hiện tại cho cả đội: dùng để thử độ khó như người chơi thật. */
+function adminGearByLevel(quality, plus) {
+  const tier = TIERS.reduce((best, t, i) => (t.lv <= S.level && i < 6 ? i : best), 0);
+  for (const hero of S.team) for (const slot of ADMIN_SLOTS) adminGive(`${slot}_${tier}_0`, hero, quality, plus);
+}
+
+function adminScreen() {
+  if (!S.admin) return villageScreen();
+  S.heroes = Object.keys(HEROES);   // luôn có đủ mọi nhân vật, kể cả người mới thêm
+  S.tokens = Math.max(S.tokens || 0, 99999);
+  UI.adminHero = S.heroes.includes(UI.adminHero) ? UI.adminHero : S.team[0];
+  const done = (text, color = '#ffd23a') => { save(); adminScreen(); toast(text); FX.flash(color, 0.4); };
+  const fightRow = a => {
+    const leader = a.quests.findIndex(q => q.foes.some(f => f.includes('leader')));
+    return `<div class="adm-row"><b>${a.id + 1}. ${a.name}</b><span>
+      <button data-act="fight" data-a="${a.id}" data-q="0">Quái đầu · Lv ${a.quests[0].lv}</button>
+      ${leader >= 0 ? `<button data-act="fight" data-a="${a.id}" data-q="${leader}">Thống Lĩnh · Lv ${a.quests[leader].lv}</button>` : ''}
+      <button class="gold" data-act="fight" data-a="${a.id}" data-q="9">Boss · Lv ${a.quests[9].lv}</button>
+      <button data-act="goto" data-a="${a.id}">Đến làng</button></span></div>`;
+  };
+  screen(`${topbar('🛠 Bảng Admin')}
+    <div class="admin">
+      <section class="panel"><h3>Cấp độ (đang Lv ${S.level})</h3>
+        <div class="tabs">${[1, 20, 40, 60, 80, 100, 120, 160, 200].map(l => `<button class="${S.level === l ? 'on' : ''}" data-act="lv" data-l="${l}">${l}</button>`).join('')}
+          <input class="nameinput" id="admLv" type="number" min="1" max="${MAX_LEVEL}" value="${S.level}" aria-label="Cấp tùy ý"><button data-act="lvset">Đặt cấp</button></div></section>
+      <section class="panel"><h3>Trong trận</h3>
+        <div class="tabs"><button class="${S.god ? 'on' : ''}" data-act="god">🛡 Bất tử: ${S.god ? 'Bật' : 'Tắt'}</button>
+          <button class="${S.oneHit ? 'on' : ''}" data-act="onehit">⚔ Một đòn hạ địch: ${S.oneHit ? 'Bật' : 'Tắt'}</button>
+          <button data-act="refill">🪙 Nạp đầy vàng và đá</button></div></section>
+      <section class="panel"><h3>Trang bị cho cả đội theo cấp hiện tại</h3>
+        <div class="tabs"><button data-act="gear" data-q="0" data-p="0">Đồ cửa hàng +0</button><button data-act="gear" data-q="2" data-p="5">Đồ Hiếm +5</button>
+          <button data-act="gear" data-q="4" data-p="10">Đồ Truyền Thuyết +10</button></div></section>
+      <section class="panel"><h3>Mặc đồ bộ +10</h3>
+        <div class="tabs">${S.heroes.map(id => `<button class="${UI.adminHero === id ? 'on' : ''}" data-act="hero" data-id="${id}">${HEROES[id].name}</button>`).join('')}</div>
+        <div class="tabs">${SETS.map((s, i) => `<button style="color:${TIERS[ITEMS[`set_${i}_sword`].tier].color}" data-act="set" data-s="${i}">${ITEMS[`set_${i}_sword`].tier >= 6 ? '✦ ' : ''}${s.name}</button>`).join('')}</div>
+        <p><small>Muốn lấy từng món lẻ: mở <button data-act="codex">📖 Sổ đồ</button>, chọn món rồi bấm "Lấy món này".</small></p></section>
+      <section class="panel"><h3>Đánh ngay (mọi bản đồ đã mở khoá)</h3>${AREAS.map(fightRow).join('')}</section>
+      <section class="panel"><div class="tabs"><button data-act="reset">♻ Làm lại tài khoản Admin</button></div></section>
+    </div>`, {
+    ...NAV,
+    codex: codexScreen,
+    lv: d => { adminLevel(+d.l); done(`Đã đặt Lv ${S.level}`); },
+    lvset: () => { adminLevel(+document.getElementById('admLv').value); done(`Đã đặt Lv ${S.level}`); },
+    god: () => { S.god = !S.god; done(S.god ? 'Bất tử: bật' : 'Bất tử: tắt'); },
+    onehit: () => { S.oneHit = !S.oneHit; done(S.oneHit ? 'Một đòn hạ địch: bật' : 'Một đòn hạ địch: tắt'); },
+    refill: () => { adminRefill(); done('Đã nạp đầy'); },
+    gear: d => { adminGearByLevel(+d.q, +d.p); done('Cả đội đã thay đồ'); },
+    hero: d => { UI.adminHero = d.id; adminScreen(); },
+    set: d => { adminWearSet(UI.adminHero, +d.s); SFX.rare(3); done(`${HEROES[UI.adminHero].name} đã mặc bộ ${SETS[+d.s].name}`); },
+    goto: d => { S.map = +d.a; save(); villageScreen(); },
+    fight: d => { const a = AREAS[+d.a]; S.map = a.id; save(); startBattle(questBattle(a, a.quests[+d.q]), adminScreen, adminScreen); },
+    reset: () => modal('<h3>Làm lại tài khoản Admin?</h3><p>Các tài khoản khác không bị ảnh hưởng.</p><div class="row"><button data-m="no">Hủy</button><button class="gold" data-m="yes">Làm lại</button></div>', { yes: () => { newAdmin(); adminScreen(); } }),
+  });
+}
