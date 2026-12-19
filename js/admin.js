@@ -64,7 +64,7 @@ function adminScreen() {
   const done = (text, color = '#ffd23a') => { save(); adminScreen(); toast(text); FX.flash(color, 0.4); };
   const fightRow = a => {
     const leader = a.quests.findIndex(q => q.foes.some(f => f.includes('leader')));
-    return `<div class="adm-row"><b>${a.id + 1}. ${a.name}</b><span>
+    return `<div class="adm-row"><b>${REALMS[a.realm].name.split(' ')[0]} ${a.order % 10 + 1}. ${a.name}</b><span>
       <button data-act="fight" data-a="${a.id}" data-q="0">Quái đầu · Lv ${a.quests[0].lv}</button>
       ${leader >= 0 ? `<button data-act="fight" data-a="${a.id}" data-q="${leader}">Thống Lĩnh · Lv ${a.quests[leader].lv}</button>` : ''}
       <button class="gold" data-act="fight" data-a="${a.id}" data-q="9">Boss · Lv ${a.quests[9].lv}</button>
@@ -73,7 +73,7 @@ function adminScreen() {
   screen(`${topbar('🛠 Bảng Admin')}
     <div class="admin">
       <section class="panel"><h3>Cấp độ (đang Lv ${S.level})</h3>
-        <div class="tabs">${[1, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200].map(l => `<button class="${S.level === l ? 'on' : ''}" data-act="lv" data-l="${l}">${l}</button>`).join('')}
+        <div class="tabs">${[1, 30, 60, 90, 100, 120, 150, 180, 200, 210, 240, 270, 300].map(l => `<button class="${S.level === l ? 'on' : ''}" data-act="lv" data-l="${l}">${l}</button>`).join('')}
           <input class="nameinput" id="admLv" type="number" min="1" max="${MAX_LEVEL}" value="${S.level}" aria-label="Cấp tùy ý"><button data-act="lvset">Đặt cấp</button></div></section>
       <section class="panel"><h3>Trong trận</h3>
         <div class="tabs"><button class="${S.god ? 'on' : ''}" data-act="god">🛡 Bất tử: ${S.god ? 'Bật' : 'Tắt'}</button>
@@ -87,13 +87,13 @@ function adminScreen() {
       <section class="panel"><h3>Trang bị cho cả đội theo cấp hiện tại</h3>
         <div class="tabs"><button data-act="gear" data-q="0" data-p="0">Đồ cửa hàng +0</button><button data-act="gear" data-q="2" data-p="5">Đồ Hiếm +5</button>
           <button data-act="gear" data-q="4" data-p="10">Đồ Truyền Thuyết +10</button><button data-act="gear" data-q="7" data-p="10">Đồ Vô Thượng 7★ +10</button>
-          <button class="gold" data-act="eternal">✧ Cả đội mặc bộ Vĩnh Hằng +10 (cần Lv180)</button></div></section>
+          <button class="gold" data-act="eternal">✧ Cả đội mặc bộ Vĩnh Hằng +10 (cần Lv270)</button></div></section>
       <section class="panel"><h3>Mặc đồ bộ +10</h3>
         <div class="tabs">${S.heroes.map(id => `<button class="${UI.adminHero === id ? 'on' : ''}" data-act="hero" data-id="${id}">${HEROES[id].name}</button>`).join('')}</div>
         <div class="tabs">${SETS.map((s, i) => `<button style="color:${TIERS[ITEMS[`set_${i}_sword`].tier].color}" data-act="set" data-s="${i}">${s.eternal ? '✧ ' : s.supreme ? '✦ ' : ''}${s.name}${s.eternal ? ' (Lv180)' : ''}</button>`).join('')}</div>
-        <p><small>✧ Vĩnh Hằng (Lv180, mạnh nhất) · ✦ Chí Tôn (Lv120)</small></p>
+        <p><small>✧ Vĩnh Hằng (Lv270, mạnh nhất) · ✦ Chí Tôn (Lv165)</small></p>
         <p><small>Muốn lấy từng món lẻ: mở <button data-act="codex">📖 Sổ đồ</button>, chọn món rồi bấm "Lấy món này".</small></p></section>
-      <section class="panel"><h3>Đánh ngay (mọi bản đồ đã mở khoá)</h3>${AREAS.map(fightRow).join('')}</section>
+      <section class="panel"><h3>Đánh ngay (mọi bản đồ đã mở khoá)</h3>${AREA_ORDER.map(id => fightRow(AREAS[id])).join('')}</section>
       <section class="panel"><div class="tabs"><button data-act="reset">♻ Làm lại tài khoản Admin</button></div></section>
     </div>`, {
     ...NAV,
@@ -107,7 +107,7 @@ function adminScreen() {
     ascoff: () => { S.ascend = {}; done('Đã bỏ đột phá'); },
     heroes: heroScreen, recruit: recruitScreen, bag: bagScreen, vault: () => vaultScreen(),
     chests: () => { ensureVault(); for (const k of Object.keys(S.chests)) S.chests[k] += 10; done('Đã thêm 10 rương mỗi loại'); },
-    eternal: () => { if (S.level < 180) adminLevel(180); adminEternalTeam(); SFX.rare(3); done('Cả đội đã mặc bộ Vĩnh Hằng +10'); },
+    eternal: () => { if (S.level < 270) adminLevel(270); adminEternalTeam(); SFX.rare(3); done('Cả đội đã mặc bộ Vĩnh Hằng +10'); },
     gear: d => { adminGearByLevel(+d.q, +d.p); done('Cả đội đã thay đồ'); },
     hero: d => { UI.adminHero = d.id; adminScreen(); },
     set: d => { adminWearSet(UI.adminHero, +d.s); SFX.rare(3); done(`${HEROES[UI.adminHero].name} đã mặc bộ ${SETS[+d.s].name}`); },

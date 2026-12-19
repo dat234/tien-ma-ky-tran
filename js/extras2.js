@@ -100,7 +100,7 @@ function bulkModal(after) {
 }
 
 /* ----- Bí Cảnh: mỗi ngày mở cửa khác nhau, 3 lượt/ngày ----- */
-const REALMS = [
+const DAILY_REALMS = [
   { id: 'gold', name: 'Kim Khố Bí Cảnh', icon: 'gold', days: [1, 4, 0], desc: 'Kho báu cổ: thưởng rất nhiều vàng.', give: (r, k) => { r.gold += killGold(S.level) * 60 * k; } },
   { id: 'stone', name: 'Linh Thạch Động', icon: 'stone', days: [2, 5, 0], desc: 'Mạch đá linh: thưởng đá nâng cấp.', give: (r, k) => { for (let i = 0; i < 4 + 3 * k; i++) r.stones[rollStone(S.level, k >= 2 ? 'boss' : 'leader')]++; } },
   { id: 'soul', name: 'Hồn Điện', icon: 'soul', days: [3, 6, 0], desc: 'Điện thờ anh linh: Hồn Tinh và đan dược.', give: (r, k) => { r.souls += 3 + 4 * k; r.potions.hp += k; r.potions.en += k; r.potions.atk += Math.floor(k / 2) + 1; } },
@@ -117,12 +117,12 @@ function realmData() {
   return S.realm;
 }
 /** Vùng hợp cấp người chơi để lấy quái Bí Cảnh. */
-const areaForLevel = () => { const i = AREAS.findIndex(a => a.quests[a.quests.length - 1].lv >= S.level); return i < 0 ? AREAS.length - 1 : i; };
+const areaForLevel = () => { const i = AREA_ORDER.find(id => AREAS[id].quests[9].lv >= S.level); return i === undefined ? AREA_ORDER[AREA_ORDER.length - 1] : i; };
 function realmScreen() {
   const d = realmData(), wd = new Date().getDay();
   screen(`${topbar('🌀 Bí Cảnh')}
     <p class="note-c">Mỗi ngày mở một số Bí Cảnh (Chủ nhật mở tất cả). Còn <b>${d.left}/3</b> lượt hôm nay. Thua không mất lượt.</p>
-    <div class="realms">${REALMS.map(rl => {
+    <div class="realms">${DAILY_REALMS.map(rl => {
       const open = rl.days.includes(wd);
       return `<div class="panel realm ${open ? '' : 'closed'}">${ico(rl.icon, 'xl')}<h3>${rl.name}</h3><p>${rl.desc}</p>
         <small>Mở: ${rl.days.map(x => WEEKDAY[x]).join(', ')}</small>
@@ -130,7 +130,7 @@ function realmScreen() {
     }).join('')}</div>`, {
     ...NAV,
     go: x => {
-      const rl = REALMS.find(r => r.id === x.r), df = REALM_DIFF[+x.i], area = AREAS[areaForLevel()], lv = Math.max(1, S.level + df.lv);
+      const rl = DAILY_REALMS.find(r => r.id === x.r), df = REALM_DIFF[+x.i], area = AREAS[areaForLevel()], lv = Math.max(1, S.level + df.lv);
       const info = { title: `${rl.name} · ${df.name}`, areaId: area.id, lv, quest: null, noLoot: true,
         enemies: df.foes.map(([rank]) => makeEnemy([...pick(area.mobs), rank], lv)) };
       info.onResult = (win, fled) => {

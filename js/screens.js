@@ -239,7 +239,7 @@ function codexScreen() {
     <div class="bag">
       <div class="panel grid">${list.map(x => `<div class="cell ${d && x.id === d.id ? 'sel' : ''} ${seen[x.id] ? '' : 'unseen'}" data-act="item" data-id="${x.id}">${itemIcon(x.id)}<small>${x.name}</small></div>`).join('') || '<p>Phẩm này không có loại đó.</p>'}</div>
       <div class="panel detail">${d ? `${S.admin ? `<div class="tabs">${S.team.map(h => `<button class="gold" data-act="take" data-h="${h}">Lấy món này cho ${HEROES[h].name}</button>`).join('')}</div>` : ''}${itemDetail({ id: d.id, lv, q: 0, plus: 0, aff: {}, uid: -1 })}
-        <p><small>${d.dropOnly ? `Chỉ rơi từ quái Lv ${lv}+ hoặc thưởng nhiệm vụ${d.eternal ? ' (từ Lv180, cực hiếm, boss dễ rơi hơn)' : d.supreme ? ' (rất hiếm, boss dễ rơi hơn)' : ''}.` : 'Bán ở cửa hàng.'}<br>Chỉ số trên là bản Thường +0 ở Lv ${lv}; đồ rơi có thể kèm sao, chỉ số phụ và sẵn tối đa +5.</small></p>` : ''}</div>
+        <p><small>${d.dropOnly ? `Chỉ rơi từ quái Lv ${lv}+ hoặc thưởng nhiệm vụ${d.eternal ? ' (từ Lv270, cực hiếm, boss dễ rơi hơn)' : d.supreme ? ' (rất hiếm, boss dễ rơi hơn)' : ''}.` : 'Bán ở cửa hàng.'}<br>Chỉ số trên là bản Thường +0 ở Lv ${lv}; đồ rơi có thể kèm sao, chỉ số phụ và sẵn tối đa +5.</small></p>` : ''}</div>
     </div>`, {
     ...NAV,
     tier: x => { C_.tier = +x.t; if (C_.kind === 'set') C_.kind = 'all'; codexScreen(); },

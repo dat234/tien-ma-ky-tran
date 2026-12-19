@@ -25,9 +25,11 @@ const artCache = new Map();
       const [key, url, img] = ready.shift();
       if (artCache.get(key) !== url) continue;
       try {
-        const size = key.includes('|') ? 240 : 132, c = document.createElement('canvas');
-        c.width = c.height = size;
-        c.getContext('2d').drawImage(img, 0, 0, size, size);
+        // chân dung 240px, biểu tượng đồ 132px; bản đồ và cảnh giữ đúng khổ (tối đa 2400px) để không bị mờ
+        const nw = img.naturalWidth || 132, nh = img.naturalHeight || 132, small = key.includes('|') ? 240 : nw <= 200 && nh <= 200 ? 132 : 0;
+        const k = small ? small / Math.max(nw, nh) : Math.min(1, 2400 / Math.max(nw, nh)), c = document.createElement('canvas');
+        c.width = Math.round(nw * k); c.height = Math.round(nh * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         set(key, c.toDataURL('image/png'));
       } catch (e) { queue.length = 0; ready.length = 0; return; }   // trình duyệt không cho chép SVG: giữ hình SVG
     }

@@ -41,8 +41,10 @@ const SLOTS = {
   ring:  { name: 'Nhẫn', icon: '💍' },
 };
 /* ----- Sức mạnh theo cấp: mọi chỉ số lớn dần theo cùng một đường, cuối game máu hàng trăm triệu đến tỷ ----- */
-const MAX_LEVEL = 200;
-const growth = L => (1 + L / 10) * Math.pow(1.045, L);
+const MAX_LEVEL = 300;
+/* 3 giới: Phàm 1–100, Tiên 101–200, Thần 201–300. Thần giới tăng vọt (chỉ số, vàng lên tới hàng a, b, c). */
+const realmOfLv = lv => (lv > 200 ? 2 : lv > 100 ? 1 : 0);
+const growth = L => (1 + L / 10) * Math.pow(1.045, L) * (L > 200 ? Math.pow(1.07, L - 200) : 1);
 /** Chỉ số gốc theo cấp, dùng chung cho tướng và quái. */
 const baseUnit = L => { const g = growth(L); return { hp: 1200 * g, atk: 45 * g, armor: 22 * g, pen: 4 * g, regen: 1.5 * g, enRegen: 0.6 }; };
 /* Phẩm chất của từng món: càng cao càng mạnh và càng nhiều chỉ số phụ. */
@@ -105,12 +107,12 @@ const armorK = attackerLv => 110 * growth(attackerLv);
 const RANK_REWARD = { normal: 1, elite: 2.2, leader: 3.5, boss: 6, rival: 3 };
 /* Đường cong tiến trình [cấp, hệ số], nội suy giữa các mốc: đầu game nhanh và dễ, càng cao càng lâu và khó. */
 const CURVE = {
-  foeHp:  [[1, 0.5],  [20, 0.56], [50, 0.75], [90, 1.2],   [130, 1.55], [200, 1.9]],    // máu quái: quyết định thời gian một trận
-  foeAtk: [[1, 0.8],  [20, 0.84], [60, 0.96], [100, 1.03], [150, 1.08], [200, 1.12]],  // sức đánh của quái
-  fights: [[1, 1.4],  [20, 2.3],  [60, 4.8],  [100, 8.5],  [150, 14],   [200, 22]],    // số lần hạ quái thường để lên một cấp
+  foeHp:  [[1, 0.5],  [20, 0.56], [50, 0.75], [90, 1.2],   [130, 1.55], [200, 1.9], [300, 2.3]],    // máu quái: quyết định thời gian một trận
+  foeAtk: [[1, 0.8],  [20, 0.84], [60, 0.96], [100, 1.03], [150, 1.08], [200, 1.12], [300, 1.16]],  // sức đánh của quái
+  fights: [[1, 1.4],  [20, 2.3],  [60, 4.8],  [100, 8.5],  [150, 14],   [200, 22], [250, 30], [300, 40]],    // số lần hạ quái thường để lên một cấp
   gold:   [[1, 2],    [20, 1.8],  [60, 1.4],  [100, 1.15], [150, 1.05], [200, 1]],     // vàng nhận được
-  upCost: [[1, 0.45], [20, 0.55], [60, 0.75], [100, 0.95], [150, 1.15], [200, 1.3]],    // giá vàng nâng đồ
-  stone:  [[1, 2.4],  [20, 2],    [60, 1.4],  [100, 1],    [200, 0.85]],               // tỉ lệ rơi đá
+  upCost: [[1, 0.45], [20, 0.55], [60, 0.75], [100, 0.95], [150, 1.15], [200, 1.3], [300, 1.5]],    // giá vàng nâng đồ
+  stone:  [[1, 2.4],  [20, 2],    [60, 1.4],  [100, 1],    [200, 0.85], [300, 0.8]],               // tỉ lệ rơi đá
 };
 function lerpAt(pts, lv) {
   if (lv <= pts[0][0]) return pts[0][1];
@@ -124,13 +126,13 @@ const curve = (name, lv) => lerpAt(CURVE[name], lv);
 const killExp = lv => 20 + lv * 6;
 /* ----- Kinh tế vàng: vàng tăng theo hàm mũ (x1,05 mỗi cấp) — Lv1 ~20, Lv100 ~45 nghìn, Lv200 ~10 triệu mỗi con quái thường.
    Mọi giá trong game (đồ, tướng, đá, nâng cấp) tính theo "số con quái thường" nên luôn cân với thu nhập ở cấp đó. */
-const killGold = lv => Math.round((8 + lv * 3) * Math.pow(1.05, lv) * curve('gold', lv));
+const killGold = lv => Math.round((8 + lv * 3) * Math.pow(1.05, lv) * curve('gold', lv) * (lv > 200 ? Math.pow(1.09, lv - 200) : 1));   // Thần giới: Lv300 ~10 a mỗi con
 /** Giá bằng bao nhiêu con quái thường: đầu game vài chục con, cuối game vài trăm con. */
 const PRICE_KILLS = {
-  item:  [[1, 9],  [40, 13], [100, 28], [150, 45],  [200, 70]],    // đồ ở cửa hàng (nhân thêm theo phẩm)
-  hero:  [[1, 16], [60, 40], [120, 110], [160, 220], [200, 320]],  // tướng ở quán
+  item:  [[1, 9],  [40, 13], [100, 28], [150, 45],  [200, 70], [300, 100]],    // đồ ở cửa hàng (nhân thêm theo phẩm)
+  hero:  [[1, 16], [60, 40], [120, 110], [160, 220], [200, 320], [300, 500]],  // tướng ở quán
 };
 /** Hệ số giá theo phẩm: Phàm → Chí Tôn. Thánh Phẩm Lv200 ~ chục tỷ. */
-const TIER_PRICE = [1, 1.5, 2.3, 3.5, 5.5, 9, 15, 22, 34, 52, 80];
+const TIER_PRICE = [1, 1.5, 2.3, 3.5, 5.5, 9, 15, 22, 34, 52, 80, 120];
 const heroGold = lv => Math.round(killGold(lv) * lerpAt(PRICE_KILLS.hero, lv) / 100) * 100;
 const expNeed = lv => Math.round(killExp(lv) * curve('fights', lv));

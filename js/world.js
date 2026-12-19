@@ -1,5 +1,5 @@
 'use strict';
-/* ===== THẾ GIỚI: 10 map, mỗi map một làng, một mạch truyện và 10 nhiệm vụ =====
+/* ===== THẾ GIỚI: 30 map trên ba giới (10 map gốc ở đây, 20 map mới ở realms.js), mỗi map một làng, một mạch truyện và 10 nhiệm vụ =====
    Quái: [tên, hình dạng, hệ]. Nhiệm vụ: [tên, người nói, lời thoại]. Nhiệm vụ 5 là tướng giữ ải, nhiệm vụ 10 là boss. */
 
 const MAP_DATA = [
@@ -215,29 +215,87 @@ const TRAITS = [
 ];
 
 const QUEST_PATTERNS = ['n', 'n', 'e', 'nn', 'm', 'nn', 'e', 'en', 'enn', 'b'];
+// vùng mới: Thống Lĩnh ở nhiệm vụ thứ 6
+const QUEST_PATTERNS_NEW = ['n', 'n', 'e', 'nn', 'nn', 'm', 'e', 'en', 'enn', 'b'];
+
+/* ----- Ba giới: thêm 20 vùng mới (realms.js) và thứ tự đi qua các vùng -----
+   Phàm Giới Lv1–100: 0–7, Nam Cương (10), Độ Kiếp Phong (11)
+   Tiên Giới Lv101–200: Cửu Thiên (8), 12–19, Thiên Ma Điện (9)
+   Thần Giới Lv201–300: 20–29 */
+MAP_DATA.push(...NEW_MAPS);
+CHIEFS.push(...NEW_MAPS.map(m => m.chief));
+SIGNATURES.push(...NEW_MAPS.map(m => SIGNATURES[m.sig]));
+TRAITS.push(...NEW_MAPS.map((m, k) => TRAITS[(k + 3) % 10]));
+const AREA_ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 8, 12, 13, 14, 15, 16, 17, 18, 19, 9, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29];
+const REALMS = [
+  { id: 'pham', name: 'Phàm Giới', sub: 'Lv 1–100 · nhân gian, lục địa và đại dương', color: '#7fd07a', areas: AREA_ORDER.slice(0, 10) },
+  { id: 'tien', name: 'Tiên Giới', sub: 'Lv 101–200 · tiên đảo giữa biển mây', color: '#7fe0ff', areas: AREA_ORDER.slice(10, 20) },
+  { id: 'than', name: 'Thần Giới', sub: 'Lv 201–300 · thần vực nơi khởi nguyên', color: '#ffd27a', areas: AREA_ORDER.slice(20) },
+];
+const orderPos = id => AREA_ORDER.indexOf(id);
+const realmOf = id => Math.floor(orderPos(id) / 10);
+const prevArea = id => AREA_ORDER[orderPos(id) - 1];
+/** Số quái tối đa một trận theo tiến độ (vùng đầu 1 con, rồi 2, rồi 3). */
+const maxFoesOf = id => { const o = orderPos(id); return o < 3 ? 1 : o < 6 ? 2 : 3; };
+
+/* Loại nhiệm vụ. rounds: số trận liên tiếp (giữa các trận đội được hồi phục). */
+const QUEST_KINDS = {
+  hunt:   { name: 'Diệt yêu',   icon: '⚔', tag: '' },
+  duel:   { name: 'Lôi đài',    icon: '🥊', tag: 'Đấu một chọi một với cao thủ' },
+  tour:   { name: 'Đại hội',    icon: '🏆', tag: 'Thi đấu 3 vòng liên tiếp · thưởng lớn' },
+  sect:   { name: 'Tông môn',   icon: '⛩', tag: 'Khảo hạch 2 ải · nhận Linh Phù' },
+  cave:   { name: 'Hang động',  icon: '🕳', tag: 'Thám hiểm sâu · thêm đá cường hóa' },
+  escort: { name: 'Hộ tống',    icon: '🛡', tag: 'Giữ đoàn qua 2 đợt phục kích' },
+  realm:  { name: 'Bí cảnh',    icon: '🌀', tag: 'Quái hiếm · chắc chắn rơi trang bị' },
+};
+const QUEST_HEROES = () => Object.keys(HEROES);
+const TOUR_NAMES = ['Độc Cô Kiếm', 'Hắc Phượng', 'Tiêu Dao Tử', 'Bạch Y Khách', 'Ragnar', 'Mộ Dung Tuyết', 'Cuồng Đao', 'Isolde', 'Tửu Kiếm Tiên', 'Viên Nguyệt', 'Lâm Phong', 'Diệp Phàm', 'Thạch Hạo', 'Tần Vũ', 'Hàn Lập', 'Siegfried'];
+const hashStr = t => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 const AREAS = MAP_DATA.map((m, mi) => {
-  const maxFoes = mi < 3 ? 1 : mi < 6 ? 2 : 3;
-  const quests = m.quests.map(([name, who, line], qi) => {
-    let foes;
+  const pos = orderPos(mi), maxFoes = maxFoesOf(mi);
+  const quests = m.quests.map(([name, who, line, kind = 'hunt'], qi) => {
+    let foes, rounds = null;
     const mob = k => m.mobs[(mi + qi + k) % m.mobs.length];
+    const hunt = () => [...(mi >= 10 ? QUEST_PATTERNS_NEW : QUEST_PATTERNS)[qi === 9 ? 8 : qi]].slice(0, maxFoes).map((r, k) => (r === 'm' ? [...m.mini, 'leader'] : [...mob(k), r === 'e' ? 'elite' : 'normal']));
+    const rival = (k, who) => {
+      const keys = QUEST_HEROES(), h = HEROES[keys[hashStr(`${mi}_${qi}_${k}`) % keys.length]];
+      return [who || `${TOUR_NAMES[hashStr(`${qi}${mi}${k}`) % TOUR_NAMES.length]} · ${['Vòng 1', 'Vòng 2', 'Chung kết'][k]}`, h.icon, h.el, 'rival', h.id];
+    };
     if (qi === 9) {
       // hộ vệ ra trước, boss trấn giữ sau cùng
       foes = [];
-      if (mi >= 3) foes.push([...mob(0), 'normal']);
-      if (mi >= 7) foes.push([...mob(1), 'normal']);
+      if (pos >= 3) foes.push([...mob(0), 'normal']);
+      if (pos >= 7) foes.push([...mob(1), 'normal']);
       foes.push([...m.boss, 'boss']);
+    } else if (kind === 'duel') {
+      foes = [rival(0, who)];
+    } else if (kind === 'tour') {
+      rounds = [[rival(0)], [rival(1)], [rival(2)]];
+    } else if (kind === 'sect') {
+      rounds = [[...mob(0), 'elite'], [...m.mini, 'leader']].map(f => [f]);
+      if (maxFoes > 1) rounds[0].push([...mob(1), 'normal']);
+    } else if (kind === 'escort') {
+      rounds = [hunt(), [...QUEST_PATTERNS[7]].slice(0, maxFoes).map((r, k) => [...mob(k + 2), r === 'e' ? 'elite' : 'normal'])];
+    } else if (kind === 'cave') {
+      foes = hunt(); if (foes.length < 3 && pos >= 2) foes.push([...mob(3), 'elite']);
+    } else if (kind === 'realm') {
+      const rare = (m.extra || m.mobs).map(x => x);
+      foes = rare.slice(0, Math.max(1, Math.min(maxFoes, 2))).map(x => [...x, 'elite']);
     } else {
-      foes = [...QUEST_PATTERNS[qi]].slice(0, maxFoes).map((r, k) => (r === 'm' ? [...m.mini, 'leader'] : [...mob(k), r === 'e' ? 'elite' : 'normal']));
+      foes = hunt();
     }
-    return { id: `m${mi}_${qi}`, lv: mi * 20 + qi * 2 + 1, name, story: [[who, line]], foes };
+    if (rounds) foes = rounds[0];
+    return { id: `m${mi}_${qi}`, lv: pos * 10 + qi + 1, name, story: [[who, line]], foes, rounds, kind };
   });
-  return { ...m, id: mi, quests };
+  return { ...m, id: mi, order: pos, realm: Math.floor(pos / 10), quests };
 });
 
 // Phần thưởng cốt truyện khi hạ boss lần đầu
 const BOSS_UNLOCKS = {
   m2_9: { teamMax: 2, companion: true, text: 'Một đồng hành mới gia nhập! Từ giờ có thể mang theo 2 tướng.' },
   m5_9: { teamMax: 3, companion: true, text: 'Đồng hành cuối cùng gia nhập! Có thể mang theo đủ 3 tướng.' },
-  m9_9: { text: 'Ma Vương đã bại, Cửu Thiên Linh Trận được hàn gắn. Hãy tiếp tục săn đủ các bộ Chí Tôn.' },
+  m9_9: { text: 'Ma Vương đã bại! Hết Tiên Giới — cổng Thần Giới (Lv201–300) đã mở.' },
+  m11_9: { text: 'Vượt Cửu Trọng Lôi Kiếp! Phi thăng Tiên Giới (Lv101–200).' },
+  m29_9: { text: 'Hỗn Độn Thần Ma bị phong ấn vĩnh viễn. Ba giới thái bình — hãy tiếp tục săn đồ Hỗn Nguyên!' },
 };

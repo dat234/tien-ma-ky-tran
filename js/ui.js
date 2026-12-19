@@ -278,26 +278,7 @@ function dragToPan(view) {
   view.addEventListener('click', e => { if (moved) { e.stopPropagation(); moved = false; } }, true);
 }
 
-function worldScreen() {
-  const total = AREAS.reduce((n, a) => n + a.quests.filter(q => S.cleared[q.id]).length, 0);
-  const dock = [['shop', 'shop', 'Cửa hàng'], ['heroes', 'hero', 'Tướng'], ['quests', 'quest', 'Nhiệm vụ'], ['bag', 'bag', 'Trang bị'], ['vault', 'chest', 'Kho đồ'], ['home', 'home', 'Về làng']];
-  screen(`<div class="worldscreen">${topbar(`Thế giới <small>· ${total}/100 nhiệm vụ</small>`)}
-    ${atlas(worldPath() + AREAS.map(landmark).join(''))}
-    <nav class="dock">${dock.map(([act, icon, label]) => `<button data-act="${act}">${ico(icon, 'lg')}<span>${label}</span></button>`).join('')}</nav></div>`, {
-    ...NAV, shop: shopScreen, heroes: heroScreen, bag: bagScreen, vault: () => vaultScreen(), quests: () => questScreen(S.map),
-    go: d => {
-      const a = AREAS[+d.a];
-      if (!isAreaOpen(a.id)) return toast('Hãy hạ boss map trước đó!');
-      if (a.id === S.map) return villageScreen();
-      const arrive = () => { S.map = a.id; save(); villageScreen(); toast(`Đã đến ${a.village}`); };
-      modal(`<h3>${a.name}</h3><img class="preview" src="${sceneArt(a.id)}" alt=""><p>${a.desc}</p><div class="row"><button data-m="no">Ở lại</button><button class="gold" data-m="go">Lên đường ▸</button></div>`, {
-        go: () => walk({ title: `Đang đến ${a.village}...`, areaId: a.id, from: AREAS[S.map].pos, to: a.pos, path: worldPath(), nodes: AREAS.map(landmark).join(''), bg: worldTerrain(), onArrive: arrive }),
-      });
-    },
-  });
-  dragToPan(document.querySelector('.mapview'));
-  focusAtlas(AREAS[S.map].pos[1]);
-}
+/* Màn hình thế giới (bản đồ ba giới) nằm ở worldmap.js */
 
 function startBattle(info, after, onFlee = villageScreen) {
   document.querySelectorAll('.modal').forEach(m => m.remove());
@@ -313,6 +294,11 @@ function startBattle(info, after, onFlee = villageScreen) {
     if (!win) return resultScreen(false, info, battle.log, villageScreen);
     resultScreen(true, info, battle.log, () => {
       const r = grantRewards(info, battle.loot);
+      // nhiệm vụ nhiều trận (đại hội, khảo hạch, hộ tống): đi tiếp trận sau, chỉ trận cuối mới tính xong nhiệm vụ
+      if (info.q && info.round < info.rounds - 1) {
+        const next = questBattle(AREAS[info.areaId], info.q, info.round + 1);
+        return rewardScreen(r, [['Bỏ cuộc', after], ['Trận tiếp theo ⚔', () => startBattle(next, after, onFlee)]]);
+      }
       after();
       rewardScreen(r, r.report ? [['Ở lại'], ['Về làng báo cáo ▸', () => { S.map = info.areaId; villageScreen(); chiefModal(); }]] : [['Tiếp tục ▸']]);
     });
@@ -447,7 +433,10 @@ function shopScreen() {
   const goods = Object.values(ITEMS).filter(d => !d.dropOnly && d.tier === UI.shopTier);
   const stoneCard = (st, i) => `<div class="panel good"><div class="icon t2" style="--tc:${st.color}"><b class="gem" style="color:${st.color}">◆</b></div><b style="color:${st.color}">${st.name}</b><small>Đang có ${fmt(S.stones[i])}</small>
     ${st.price ? `<button class="gold" data-act="stone" data-i="${i}" data-n="1">Mua 1 · 🪙${fmt(stonePrice(i))}</button><button data-act="stone" data-i="${i}" data-n="10">Mua 10 · 🪙${fmt(stonePrice(i) * 10)}</button>` : '<small>Không bán — chỉ rơi từ quái mạnh</small>'}
-    ${i ? `<button data-act="merge" data-i="${i}">Ghép ${MERGE_COST[i]} ${STONES[i - 1].name}</button>` : ''}</div>`;
+    ${i ? `<div class="merge"><button data-act="merge" data-i="${i}" data-n="1">Ghép 1 (${MERGE_COST[i]} ${STONES[i - 1].name})</button>
+      <button data-act="merge" data-i="${i}" data-n="10" ${S.stones[i - 1] >= MERGE_COST[i] * 10 ? '' : 'disabled'}>Ghép 10</button>
+      <button class="gold" data-act="merge" data-i="${i}" data-n="max" ${S.stones[i - 1] >= MERGE_COST[i] ? '' : 'disabled'}>Ghép tối đa (${fmt(Math.floor(S.stones[i - 1] / MERGE_COST[i]))})</button></div>` : ''}
+    ${i === STONES.length - 1 ? `<button data-act="mergeall">⇪ Ghép dồn hết lên ${st.name}</button>` : ''}</div>`;
   screen(`${topbar('🏪 Thương hội Đông Tây')}
     <div class="tabs"><button class="on">🎒 Hàng trang bị</button><button data-act="heroshop">🧑 Tướng</button></div>
     <div class="tabs">${NORMAL_TIERS.map(i => [TIERS[i], i]).map(([t, i]) => `<button class="${UI.shopTier === i ? 'on' : ''}" style="color:${t.color}" data-act="tier" data-t="${i}">${t.name} (Lv${t.lv})</button>`).join('')}</div>
@@ -472,9 +461,16 @@ function shopScreen() {
       S.gold -= stonePrice(+d.i) * n; S.stones[+d.i] += n; save(); shopScreen(); toast(`Đã mua ${n} ${st.name}`);
     },
     merge: d => {
-      const i = +d.i;
-      if (S.stones[i - 1] < MERGE_COST[i]) return toast(`Cần ${MERGE_COST[i]} ${STONES[i - 1].name}`);
-      S.stones[i - 1] -= MERGE_COST[i]; S.stones[i]++; save(); shopScreen(); toast(`Ghép được 1 ${STONES[i].name}`);
+      const i = +d.i, can = Math.floor(S.stones[i - 1] / MERGE_COST[i]), n = d.n === 'max' ? can : Math.min(can, +d.n);
+      if (n < 1) return toast(`Cần ${MERGE_COST[i]} ${STONES[i - 1].name}`);
+      S.stones[i - 1] -= MERGE_COST[i] * n; S.stones[i] += n; save(); shopScreen(); toast(`Ghép được ${fmt(n)} ${STONES[i].name}`);
+    },
+    // ghép dồn từ đá thấp nhất lên cao nhất (phần lẻ không đủ ghép thì giữ lại)
+    mergeall: () => {
+      const got = STONES.map(() => 0);
+      for (let i = 1; i < STONES.length; i++) { const n = Math.floor(S.stones[i - 1] / MERGE_COST[i]); S.stones[i - 1] -= n * MERGE_COST[i]; S.stones[i] += n; got[i] = n; }
+      if (!got.some(Boolean)) return toast('Không đủ đá để ghép');
+      save(); shopScreen(); toast(`Đã ghép: ${got.map((n, i) => (n ? `${fmt(n)} ${STONES[i].name}` : '')).filter(Boolean).join(', ')}`);
     },
     buy: d => {
       if (S.gold < price) return toast('Không đủ vàng');

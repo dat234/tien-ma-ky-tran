@@ -27,7 +27,9 @@ const randInt = (a, b) => a + rnd(b - a + 1);
 /** Số lớn viết gọn: 25,4 tr · 1,27 tỷ. */
 const fmt = n => {
   const v = Math.round(n), dec = (x, d) => x.toFixed(d).replace('.', ',');
-  return v >= 1e9 ? `${dec(v / 1e9, 2)} tỷ` : v >= 1e7 ? `${dec(v / 1e6, 1)} tr` : v.toLocaleString('vi-VN');
+  // tr = triệu, tỷ, a = nghìn tỷ, b = triệu tỷ, c = tỷ tỷ
+  return v >= 1e18 ? `${dec(v / 1e18, 2)} c` : v >= 1e15 ? `${dec(v / 1e15, 2)} b` : v >= 1e12 ? `${dec(v / 1e12, 2)} a`
+    : v >= 1e9 ? `${dec(v / 1e9, 2)} tỷ` : v >= 1e7 ? `${dec(v / 1e6, 1)} tr` : v.toLocaleString('vi-VN');
 };
 
 const DEFAULT_NAME = 'Đạo Hữu';
@@ -134,7 +136,7 @@ const shopPrice = (tier, lv) => Math.round(Math.max((150 + lv * 40 + lv * lv * 3
 /** Giá đá ở cửa hàng: theo cấp người chơi. */
 const stonePrice = i => STONES[i].price && Math.round(Math.max(STONES[i].price, killGold(S.level) * STONES[i].kills));
 /** Cấp của đồ đang bán: theo cấp nhân vật, trong khoảng của phẩm đó. */
-const shopLevel = tier => Math.max(1, TIERS[tier].lv, Math.min(Math.floor(S.level / 5) * 5, tier < 10 ? TIERS[tier].lv + 19 : MAX_LEVEL));
+const shopLevel = tier => Math.max(1, TIERS[tier].lv, Math.min(Math.floor(S.level / 5) * 5, tier < 11 ? TIERS[tier].lv + 29 : MAX_LEVEL));
 const sellPrice = it => Math.round(shopPrice(ITEMS[it.id].tier, it.lv) * 0.2 * QUALITY[it.q].mult ** 3);
 
 const wornBy = heroId => Object.values(S.equip[heroId] || {}).map(getItem);
@@ -261,7 +263,7 @@ const pressure = lv => 1 + Math.max(0, lv - 20) / 600;
 function refStats(lv, plus = 0, quality = 1) {
   const st = { ...baseUnit(lv), crit: 8, critDmg: 200 };
   // quái từ Lv140 mạnh lên theo phẩm đồ mới, nhưng chỉ nửa phần: đồ phẩm mới vẫn cho người chơi lợi thế
-  const tier = Math.min(5, Math.floor(lv / 20)), nt = normalTier(lv);
+  const tier = Math.min(5, Math.floor(lv / 30)), nt = normalTier(lv);
   const lift = nt > 5 ? (1.7 + (TIERS[nt].mult - 1.7) * 0.5) / 1.7 : 1;
   const up = 1 + plus * BALANCE.upgradeStep, slow = 1 + plus * BALANCE.upgradeStep / 2;
   for (const slot of Object.keys(SLOTS)) {
@@ -286,6 +288,14 @@ const PACE = {
   leader: [[1, 1], [140, 1], [180, 0.8], [200, 0.68]],
 };
 const pace = (rank, lv) => (PACE[rank] ? lerpAt(PACE[rank], lv) : 1);
+/* Tiên/Thần giới: đồ phẩm cao (Thiên Đạo → Hỗn Nguyên) mạnh vọt, nên quái được thêm máu để trận không dứt quá nhanh. */
+const HIGH_HP = {
+  normal: [[150, 1], [200, 1.4], [300, 1.6]],
+  elite:  [[150, 1], [200, 1.3], [240, 2], [300, 2]],
+  leader: [[150, 1], [200, 2.2], [240, 2.3], [300, 2.5]],
+  boss:   [[150, 1], [200, 2], [240, 2.4], [270, 2.8], [300, 2.2]],
+};
+const highHp = (rank, lv) => (lv > 150 && HIGH_HP[rank] ? lerpAt(HIGH_HP[rank], lv) : 1);
 const bigTune = (rank, lv) => (BIG_TUNE[rank] ? lerpAt(BIG_TUNE[rank], lv) : 1);
 const QREF = lv => 1.1 + Math.min(0.6, lv / 300);   // đầu game như cũ, càng cao càng giả định đồ nhiều sao
 function makeEnemy([name, icon, el, rank], lv, boost = 1) {
@@ -308,7 +318,7 @@ function makeEnemy([name, icon, el, rank], lv, boost = 1) {
   return {
     name, icon, el, rank, level: lv,
     stats: {
-      hp: ref.hp * r.hp * p * ease * softHp * tune * boost * bend('foeHp') * pace(rank, lv) * (big ? 1.8 : rank === 'elite' ? 1 + 0.3 * Math.min(1, lv / 80) : 1), atk: ref.atk / Math.sqrt(pace(rank, lv)) * (big ? 1.15 : 1) * r.atk * (rank === 'elite' ? Math.sqrt(p) : p) * ease * softAtk * tune * boost * bend('foeAtk'),
+      hp: ref.hp * r.hp * p * ease * softHp * tune * boost * bend('foeHp') * pace(rank, lv) * highHp(rank, lv) * (big ? 1.8 : rank === 'elite' ? 1 + 0.3 * Math.min(1, lv / 80) : 1), atk: ref.atk / Math.sqrt(pace(rank, lv)) * (big ? 1.15 : 1) * r.atk * (rank === 'elite' ? Math.sqrt(p) : p) * ease * softAtk * tune * boost * bend('foeAtk'),
       armor: ref.armor * r.armor, pen: ref.pen, crit: Math.min(60, ref.crit), critDmg: ref.critDmg, regen: 0,
       enRegen: { normal: 1, elite: 1.5, leader: 2.4, boss: 3 }[rank], lifesteal: 0, dodge: 0, skill: 0,
       reduce: 0,
@@ -319,17 +329,33 @@ function makeEnemy([name, icon, el, rank], lv, boost = 1) {
 /** Quái canh nhiệm vụ mạnh hơn quái đi săn: đủ cấp thôi chưa thắng được, phải cày thêm cấp và đồ. */
 const questBoost = lv => (lv < 5 ? 1 : 1 + Math.min(BALANCE.questBoost, 0.16 + lv / 250));
 
-function questBattle(area, quest) {
+/** Cao thủ dùng bộ chiêu của một tướng (lôi đài, đại hội). power: hệ số sức mạnh. */
+function questRival([name, , , , heroId], lv, power = 1) {
+  const h = HEROES[heroId], ref = refStats(lv, refPlus(lv), 1.15), ease = Math.min(1, 0.75 + lv * 0.02);
   return {
-    title: quest.name, areaId: area.id, lv: quest.lv, quest,
-    enemies: quest.foes.map(f => makeEnemy(f, quest.lv, questBoost(quest.lv))),
+    id: heroId, kit: h.kit, el: h.el, icon: h.icon, name, rank: 'rival', level: lv,
+    stats: {
+      hp: ref.hp * h.mod.hp * power * ease, atk: ref.atk * h.mod.atk * power * ease, armor: ref.armor * h.mod.armor, pen: ref.pen,
+      crit: Math.min(60, ref.crit + h.mod.crit), critDmg: ref.critDmg, regen: ref.regen * 0.5, enRegen: ref.enRegen, lifesteal: 0, dodge: 0, skill: 0, reduce: 0,
+    },
+  };
+}
+const questFoe = (f, lv, power = 1) => (f[3] === 'rival' ? questRival(f, lv, power) : makeEnemy(f, lv, questBoost(lv) * power));
+function questBattle(area, quest, round = 0) {
+  const list = quest.rounds ? quest.rounds[round] : quest.foes, n = quest.rounds ? quest.rounds.length : 1;
+  // nhiều vòng: vòng đầu nhẹ hơn, vòng cuối đủ sức
+  const power = n > 1 ? 0.84 + 0.16 * round / (n - 1) : 1;
+  return {
+    title: n > 1 ? `${quest.name} · ${round === n - 1 ? 'Trận cuối' : `Trận ${round + 1}/${n}`}` : quest.name,
+    areaId: area.id, lv: quest.lv, quest: round === n - 1 ? quest : null, q: n > 1 ? quest : null, round, rounds: n,
+    enemies: list.map(f => questFoe(f, quest.lv, power)),
   };
 }
 function wildBattle(areaId, title) {
   const area = AREAS[areaId];
   const lo = area.quests[0].lv, hi = area.quests[area.quests.length - 1].lv;
   const lv = Math.max(lo, Math.min(hi, S.level + randInt(-2, 1)));
-  const maxN = areaId < 3 ? 1 : areaId < 6 ? 2 : 3;
+  const maxN = maxFoesOf(areaId);
   const n = randInt(1, Math.min(maxN, S.team.length + 1));
   const foes = [];
   for (let i = 0; i < n; i++) foes.push([...pick(area.mobs), i === 0 && Math.random() < 0.15 ? 'elite' : 'normal']);
@@ -375,9 +401,9 @@ function withPlus(item, source) {
 const rollItem = (lv, source) => withPlus(rollBaseItem(lv, source), source);
 function rollBaseItem(lv, source) {
   const strong = source === 'boss' || source === 'questBoss';
-  if (lv >= 180 && Math.random() < SET_ODDS[source] * 0.1) return randomSetPiece(lv, 'eternal');
-  if (lv >= 120 && Math.random() < SET_ODDS[source] * 0.18) return randomSetPiece(lv, true);
-  if (lv >= 80 && Math.random() < SET_ODDS[source]) return randomSetPiece(lv);
+  if (lv >= 270 && Math.random() < SET_ODDS[source] * 0.1) return randomSetPiece(lv, 'eternal');
+  if (lv >= 165 && Math.random() < SET_ODDS[source] * 0.18) return randomSetPiece(lv, true);
+  if (lv >= 120 && Math.random() < SET_ODDS[source]) return randomSetPiece(lv);
   const tier = normalTier(lv), slot = pick(Object.keys(SLOTS));
   const rare = Math.random() < (strong ? 0.85 : source === 'normal' ? 0.25 : 0.6);
   const pool = Object.values(ITEMS).filter(d => d.set === null && d.tier === tier && d.slot === slot && d.dropOnly === rare);
@@ -504,6 +530,15 @@ function reportQuest(q) {
   if (res.souls) res.notes.push(`💠 +${res.souls} Hồn Tinh (đột phá tướng)`);
   res.potions = { hp: 1 + (isBoss ? 1 : 0), en: isBoss ? 1 : 0, atk: isBoss ? 1 : 0 };
   res.chests = isBoss ? { [lv >= 100 ? 'divine' : 'gold']: 1 } : Math.random() < 0.3 ? { [lv >= 60 ? 'silver' : 'bronze']: 1 } : null;
+  // thưởng theo loại nhiệm vụ
+  const K = q.kind;
+  if (K === 'tour') { res.gold *= 2; res.tokens += 10; res.items.push(rollItem(lv, 'questBoss')); res.notes.push('🏆 Đoạt ngôi đầu đại hội! Thưởng vàng gấp đôi.'); }
+  if (K === 'duel') { res.gold *= 1.4; res.tokens += 4; res.notes.push('🥊 Thắng lôi đài: danh tiếng vang xa.'); }
+  if (K === 'sect') { res.tokens += 12; res.souls += 2; res.notes.push('⛩ Qua khảo hạch tông môn: được truyền tâm pháp (+Linh Phù, +Hồn Tinh).'); }
+  if (K === 'cave') { res.stones[rollStone(lv, 'boss')] += 3; res.chests = { ...(res.chests || {}), [lv >= 60 ? 'silver' : 'bronze']: 1 }; res.notes.push('🕳 Trong hang còn sót kho báu cổ.'); }
+  if (K === 'escort') { res.gold *= 1.6; res.notes.push('🛡 Đoàn tới nơi an toàn: tiền công hậu hĩnh.'); }
+  if (K === 'realm') { res.items.push(withPlus(rollItem(lv, 'questBoss'), 'questBoss')); res.potions.atk += 1; res.notes.push('🌀 Bí cảnh khép lại, để lại bảo vật bên trong.'); }
+  if (q.id === 'm29_9') res.items.push(withPlus(randomSetPiece(lv, 'eternal'), 'questBoss'));
   const gift = questHero(q);
   if (gift && joinHero(gift.id)) res.notes.push(`${gift.icon} ${gift.name} — ${gift.title} (hệ ${ELEMENTS[gift.el].name}) cảm phục và xin đi theo!`);
   const un = BOSS_UNLOCKS[q.id];
@@ -522,9 +557,9 @@ function reportQuest(q) {
 }
 const reportable = areaId => AREAS[areaId].quests.filter(q => S.pending[q.id]);
 
-const isAreaOpen = i => !!S.admin || i === 0 || !!S.cleared[AREAS[i - 1].quests[9].id];
+const isAreaOpen = i => !!S.admin || orderPos(i) === 0 || !!S.cleared[AREAS[prevArea(i)].quests[9].id] || !!S.cleared[AREAS[i].quests[0].id];   // tài khoản cũ: vùng đã từng làm vẫn mở
 const questMinLevel = q => Math.max(1, q.lv - BALANCE.questLevelGap);
 const isQuestUnlocked = (area, qi) => !!S.admin || isAreaOpen(area.id) && (qi === 0 || !!S.cleared[area.quests[qi - 1].id]);
 const isQuestOpen = (area, qi) => !!S.admin || isQuestUnlocked(area, qi) && (!!S.cleared[area.quests[qi].id] || S.level >= questMinLevel(area.quests[qi]));
 /** Vùng cày phù hợp nhất với cấp hiện tại. */
-const farmArea = () => AREAS.reduce((best, a) => (isAreaOpen(a.id) && a.quests[0].lv <= S.level + 2 ? a.id : best), 0);
+const farmArea = () => AREA_ORDER.reduce((best, id) => (isAreaOpen(id) && AREAS[id].quests[0].lv <= S.level + 2 ? id : best), 0);

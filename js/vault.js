@@ -32,7 +32,7 @@ function chestLoot(kind, lv = S.level) {
   if (kind === 'divine' && Math.random() < 0.35) res.stones[3] += 1;
   if (Math.random() < pItem) res.items.push(rollItem(lv, rank));
   if (kind === 'gold' && Math.random() < 0.4) res.items.push(rollItem(lv, rank));
-  if (kind === 'divine') res.items.push(lv >= 80 && Math.random() < 0.25 ? withPlus(randomSetPiece(lv), 'boss') : rollItem(lv, 'boss'));
+  if (kind === 'divine') res.items.push(lv >= 120 && Math.random() < 0.25 ? withPlus(randomSetPiece(lv), 'boss') : rollItem(lv, 'boss'));
   if (soul) res.souls = randInt(soul[0], soul[1]);
   const tk = randInt(t0, t1); if (tk) res.tokens = tk;
   res.potions = { hp: 0, en: 0, atk: 0 };

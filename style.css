@@ -764,3 +764,36 @@ header.top .res { cursor: pointer; }
 .idleareas button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border-left: 4px solid var(--ac); }
 .idleareas button.on { box-shadow: 0 0 0 2px var(--gold), 0 0 12px #ffd77866; }
 .dock mark.dot.live { background: #ff8a2b; animation: pulse-up 1.4s ease-in-out infinite; }
+.good .merge { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; } .good .merge button { flex: 1 1 auto; }
+
+/* ===== Bản đồ ba giới ===== */
+.realmtabs { display: flex; gap: 6px; justify-content: center; padding: 6px 8px 0; flex-wrap: wrap; }
+.realmtabs button { border: 2px solid var(--rc); background: #0008; color: #fff; font-weight: 900; border-radius: 999px; padding: 5px 14px; }
+.realmtabs button.on { background: var(--rc); color: #10141f; }
+.realmtabs button.dim { opacity: .6; }
+.realmsub { text-align: center; margin: 4px 0 2px; font-size: 12px; opacity: .8; }
+.mapview.wide { overflow: auto; width: 100%; max-width: 1100px; scrollbar-width: none; }
+.atlas.realm { width: max(1150px, 165%); aspect-ratio: 2400 / 1500; }
+.atlas.realm .land { width: 7.6%; }
+.atlas.realm .land .name { font-size: 13px; }
+.atlas.realm .land .tag { font-size: 11px; }
+.atlas.realm .land .flag b { font-size: 10px; }
+.atlas.realm .flag i { width: 2.2cqw; height: 1.5cqw; background-size: 1.1cqw .75cqw; }
+.atlas.realm #walker img { width: 46px; height: 46px; }
+.poi { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; cursor: pointer; z-index: 1; }
+.poi i { font-style: normal; font-size: 18px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, #fff 0 40%, var(--pc)); border: 2px solid #16202e; box-shadow: 0 0 0 3px #fff8, 0 0 14px var(--pc); animation: poipulse 2.4s ease-in-out infinite; }
+.poi span { margin-top: 2px; font-size: 11px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px #000, 0 0 4px #000; white-space: nowrap; }
+.poi.used i { filter: grayscale(1) brightness(.8); animation: none; }
+.poi.locked { opacity: .45; }
+@keyframes poipulse { 50% { transform: scale(1.12); } }
+.poitype { margin: -4px 0 4px; font-weight: 900; opacity: .8; }
+.portalfx { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; background: radial-gradient(circle, #8a5aff55, #000c); color: #fff; font-size: 20px; animation: fadein .3s; }
+.portalfx b { position: absolute; bottom: 30%; text-shadow: 0 0 10px #a8f; }
+.portalfx .ring { width: 220px; height: 220px; border-radius: 50%; border: 8px solid #c8b0ff; box-shadow: 0 0 40px #a8f, inset 0 0 40px #a8f; animation: portalspin 1.3s ease-in forwards; }
+@keyframes portalspin { from { transform: scale(.2) rotate(0); opacity: .2; } to { transform: scale(3) rotate(540deg); opacity: 0; } }
+
+/* loại nhiệm vụ */
+.qkind { font-style: normal; font-size: 11px; font-weight: 900; padding: 1px 6px; border-radius: 6px; margin-right: 4px; background: #3a4a6a; color: #fff; white-space: nowrap; }
+.qkind.k-duel { background: #c8503a; } .qkind.k-tour { background: #d8a020; color: #2a1a00; } .qkind.k-sect { background: #2f8a7a; }
+.qkind.k-cave { background: #6a4a2a; } .qkind.k-escort { background: #3a6ac8; } .qkind.k-realm { background: #8a5aff; }
+p.rounds { font-weight: 900; margin: 6px 0 0; }

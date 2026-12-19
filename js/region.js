@@ -35,8 +35,12 @@ const spotPos = (areaId, i) => {
   const [x, y] = SPOTS[i];
   return [areaId % 2 ? MAP_W - x : x, areaId % 4 >= 2 ? 1020 - y : y];
 };
+PLACES.push(...NEW_MAPS.map(m => m.places));
+EXTRA_MOBS.push(...NEW_MAPS.map(m => m.extra));
+/* Loại địa danh theo loại nhiệm vụ (hang động → hang, bí cảnh → tàn tích, lôi đài/đại hội → đền, tông môn → tháp). */
+const KIND_PLACE = { cave: 'cave', realm: 'ruins', duel: 'temple', tour: 'temple', sect: 'tower', escort: 'forest' };
 const PLACE_TYPES = ['village', 'cave', 'lake', 'forest', 'mountain', 'ruins', 'tower', 'temple', 'grave'];
-const placeType = (areaId, i) => (i === 9 ? 'lair' : PLACE_TYPES[(i + areaId * 4) % 9]);
+const placeType = (areaId, i) => (i === 9 ? 'lair' : KIND_PLACE[AREAS[areaId].quests[i].kind] || PLACE_TYPES[(i + areaId * 4) % 9]);
 
 /* ----- Vẽ bản đồ giấy cổ ----- */
 const MAP_STYLE = {
@@ -204,7 +208,7 @@ function startBounty(areaId, b) {
 /* ----- Khám phá địa danh: quái đổi mỗi lần, đôi khi có Thống Lĩnh, Boss hoặc kỳ ngộ ----- */
 function placeBattle(areaId, i) {
   const a = AREAS[areaId], lv = a.quests[i].lv, done = !!S.cleared[a.quests[i].id], r = Math.random();
-  const pool = mobPool(areaId), maxN = areaId < 3 ? 1 : areaId < 6 ? 2 : 3;
+  const pool = mobPool(areaId), maxN = maxFoesOf(areaId);
   let foes, title = `Khám phá ${PLACES[areaId][i]}`;
   if (done && r < (i === 9 ? 0.4 : 0.06)) { foes = [[...a.boss, 'boss']]; title = `${a.boss[0]} tái xuất!`; }
   else if (done && r < (i === 9 ? 0.6 : 0.18)) { foes = [[...a.mini, 'leader']]; title = `${a.mini[0]} xuất hiện!`; }
@@ -281,8 +285,9 @@ function travel(areaId, i, then) {
   }, 950);
 }
 
+const kindTag = q => (q.kind && q.kind !== 'hunt' ? `<i class="qkind k-${q.kind}">${QUEST_KINDS[q.kind].icon} ${QUEST_KINDS[q.kind].name}</i> ` : '');
 const giftTag = q => { const h = questHero(q); return h ? `<p class="gift"><img src="${heroArt(h.id)}" alt=""> Thưởng: tướng <b>${h.name}</b> ${'★'.repeat(h.stars)}</p>` : ''; };
-const foeCards = (foes, lv) => `<div class="foes">${foes.map(([name, icon, el, rank]) => `<div class="mini el-${el}"><div class="portrait big"><img src="${unitArt({ name, icon, el, rank })}" alt=""></div><b>${name}</b><small>Lv ${lv} ${RANK[rank].label} ${ELEMENTS[el].icon}</small></div>`).join('')}</div>`;
+const foeCards = (foes, lv) => `<div class="foes">${foes.map(([name, icon, el, rank, id]) => `<div class="mini el-${el}"><div class="portrait big"><img src="${unitArt({ id, name, icon, el, rank })}" alt=""></div><b>${name}</b><small>Lv ${lv} ${RANK[rank].label} ${ELEMENTS[el].icon}</small></div>`).join('')}</div>`;
 
 function placeModal(areaId, i) {
   const a = AREAS[areaId], q = a.quests[i], state = questState(a, i), back = () => questScreen(areaId);
@@ -298,7 +303,7 @@ function placeModal(areaId, i) {
     home: () => travel(areaId, -1, () => { villageScreen(); chiefModal(); }),
   };
   let body = '';
-  if (state === 'active') body = `<small>NHIỆM VỤ · ${q.name}</small><blockquote><b>${who}:</b> ${line}</blockquote>${giftTag(q)}${foeCards(q.foes, q.lv)}`;
+  if (state === 'active') body = `<small>NHIỆM VỤ · ${kindTag(q)}${q.name}</small><blockquote><b>${who}:</b> ${storyText(line)}</blockquote>${giftTag(q)}${q.rounds ? `<p class="rounds">${QUEST_KINDS[q.kind].icon} Gồm ${q.rounds.length} trận liên tiếp — trận đầu:</p>` : ''}${foeCards(q.foes, q.lv)}`;
   else if (state === 'pending') body = `<p>Việc ở đây đã xong. Hãy về làng báo cáo ${CHIEFS[areaId]}.</p>`;
   else if (state === 'offer') body = `<p>Nghe nói nơi đây đang có chuyện. Về làng gặp ${CHIEFS[areaId]} để nhận việc.</p>`;
   else if (state === 'done') body = `<p>✔ Đã dẹp yên. Quái vẫn tụ về, thỉnh thoảng Thống Lĩnh hoặc Boss tái xuất.</p>`;
@@ -353,7 +358,7 @@ function chiefModal() {
   for (const i of activeQuests(area)) body += `<div class="job"><div><b>✖ ${area.quests[i].name}</b><small>Đang làm tại ${PLACES[area.id][i]} · Lv ${area.quests[i].lv}</small>${giftTag(area.quests[i])}</div></div>`;
   for (const i of offers(area).filter(k => questState(area, k) === 'offer')) {
     const q = area.quests[i], low = !S.admin && S.level < questMinLevel(q), [who, line] = q.story[0];
-    body += `<div class="job"><div><b>${i === 9 ? '☠ ' : ''}${q.name}</b><small>${PLACES[area.id][i]} · quái Lv ${q.lv}</small><em>${who}: ${line}</em>${giftTag(q)}</div>
+    body += `<div class="job"><div><b>${i === 9 ? '☠ ' : ''}${kindTag(q)}${q.name}</b><small>${PLACES[area.id][i]} · quái Lv ${q.lv}${q.kind !== 'hunt' ? ` · ${QUEST_KINDS[q.kind].tag}` : ''}</small><em>${who}: ${storyText(line)}</em>${giftTag(q)}</div>
       <button class="${low ? '' : 'gold'}" data-m="take${i}">${low ? `Cần Lv ${questMinLevel(q)}` : 'Nhận'}</button></div>`;
     handlers[`take${i}`] = () => { acceptQuest(area, i); villageScreen(); chiefModal(); };
   }

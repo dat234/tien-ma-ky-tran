@@ -165,7 +165,7 @@ const CHAPTERS = [
   { title: 'Trời cũng biết sa ngã',
     intro: [
       ['', 'Đảo bay trên biển mây. Vườn đào cháy xém, hạc tiên phát cuồng, thiên binh quay giáo.'],
-      ['#', 'Phàm nhân lên được tới đây, ngàn năm mới có một. Tiếc là ngươi đến đúng lúc nhà trời đang nát.'],
+      ['#', 'Người vừa phi thăng lên được tới đây, ngàn năm mới có một. Tiếc là ngươi đến đúng lúc nhà trời đang nát.'],
       ['@', 'Mảnh cuối cùng ở đâu?'],
       ['#', 'Trên ngai. Tiên Đế đang ngồi lên nó. Ngài sợ Hắc Uyên đến mức quyết định bắt tay trước.'],
     ],
@@ -177,8 +177,8 @@ const CHAPTERS = [
     outro: [
       ['', 'Mũ miện rơi lăn trên bậc ngọc. Ba trăm thiên binh trung nghĩa gõ giáo vang trời.'],
       ['Tiên Đế', 'Trong vạn quẻ... không có quẻ nào tính đến ngươi.'],
-      ['', 'Chín mảnh trận đồ hợp lại trong tay {ten}. Cùng lúc đó, mặt đất phía cực bắc nứt toác: Thiên Ma Điện trồi lên.'],
-      ['@', 'Hắn biết ta đã gom đủ. Trận cuối rồi.'],
+      ['', 'Chín mảnh trận đồ hợp lại trong tay {ten}. Cùng lúc đó, ở tận cùng Tiên Giới, Thiên Ma Điện trồi lên giữa mây đỏ.'],
+      ['@', 'Ma khí đã lan khắp Tiên Giới. Phải quét sạch nó trên đường tới Thiên Ma Điện.'],
     ] },
   { title: 'Chín mảnh trận đồ',
     intro: [
@@ -201,12 +201,13 @@ const CHAPTERS = [
     ] },
 ];
 
+CHAPTERS.push(...NEW_MAPS.map(m => m.chapter));
 const EPILOGUE = [
   ['', 'Mùa xuân năm sau, người Arcania sang Thanh Vân học trồng linh thảo, trẻ làng chài theo thuyền sang phương Tây học chữ cổ.'],
   ['', 'Trận mới chừa lại một cửa nhỏ cho luân hồi. Một đêm, có ông lão trên tháp Arcania mơ thấy con gái vẫy tay chào rồi đi.'],
   ['Trưởng làng Mộc', 'Cơm nguội ba lần rồi đấy. Anh hùng thì cũng phải rửa tay trước khi ngồi vào mâm.'],
   ['@', 'Con về rồi đây.'],
-  ['', 'HẾT PHẦN CHÍNH. Vực Sâu vẫn chưa thấy đáy, lôi đài vẫn chờ người, và năm bộ Chí Tôn còn nằm rải rác ngoài kia.'],
+  ['', 'HẾT TIÊN GIỚI. Nhưng đêm ấy, trên tận trời cao, một cánh cổng vàng lặng lẽ mở ra: Thần Giới đang chờ.'],
 ];
 
 /* ----- Trình chiếu ----- */
@@ -266,7 +267,7 @@ function cutscene(lines, { areaId = 0, heading = '', last = 'Tiếp tục ▸' }
   document.body.appendChild(el);
 }
 
-const chapterHeading = (id, part) => `Chương ${id + 1} · ${CHAPTERS[id].title}${part ? ` <small>${part}</small>` : ''}`;
+const chapterHeading = (id, part) => `${REALMS[realmOf(id)].name} · Chương ${orderPos(id) + 1} · ${CHAPTERS[id].title}${part ? ` <small>${part}</small>` : ''}`;
 const storyFlags = () => (S.story = S.story || {});
 
 /** Chiếu đoạn truyện nếu tài khoản này chưa xem, xong thì chạy tiếp `done`. */
@@ -279,10 +280,13 @@ function storyOnce(key, play, done = () => {}) {
 const playPrologue = done => cutscene(PROLOGUE, { heading: 'Khai màn · Đêm trời nứt', last: 'Vào chương 1 ▸' }, done);
 const playIntro = (id, done) => cutscene(CHAPTERS[id].intro, { areaId: id, heading: chapterHeading(id, 'Mở đầu'), last: `Đến ${AREAS[id].village} ▸` }, done);
 const playBoss = (id, done) => cutscene(CHAPTERS[id].boss, { areaId: id, heading: chapterHeading(id, 'Quyết chiến'), last: 'Vào trận ⚔' }, done);
-const playEpilogue = done => cutscene(EPILOGUE, { areaId: 0, heading: 'Hồi kết · Đường về', last: 'Hoàn tất ▸' }, done);
+const playEpilogue = done => cutscene(EPILOGUE, { areaId: 0, heading: 'Hồi kết Tiên Giới · Đường về', last: 'Hoàn tất ▸' }, done);
+const playFinale = done => cutscene(FINAL_EPILOGUE, { areaId: 29, heading: 'Đại kết cục · Ba giới thái bình', last: 'Hoàn tất ▸' }, done);
+const ENDINGS = { 9: playEpilogue, 29: playFinale };
 function playOutro(id, done) {
-  cutscene(CHAPTERS[id].outro, { areaId: id, heading: chapterHeading(id, 'Kết chương'), last: id === 9 ? 'Hồi kết ▸' : 'Khép chương ▸' },
-    id === 9 ? () => playEpilogue(done) : done);
+  const end = ENDINGS[id];
+  cutscene(CHAPTERS[id].outro, { areaId: id, heading: chapterHeading(id, 'Kết chương'), last: end ? 'Hồi kết ▸' : 'Khép chương ▸' },
+    end ? () => end(done) : done);
 }
 
 /* ----- Sử ký: đọc lại những đoạn đã mở ----- */
@@ -293,9 +297,9 @@ function storyBook() {
     handlers[key] = () => play(storyBook);
     return `<button data-m="${key}">${label}</button>`;
   };
-  const chapters = CHAPTERS.map((c, id) => {
+  const chapters = AREA_ORDER.map(id => [CHAPTERS[id], id]).map(([c, id]) => {
     const beaten = !!S.cleared[AREAS[id].quests[9].id], any = S.admin || beaten || seen[`i${id}`];
-    return `<div class="job"><div><b>Chương ${id + 1} · ${any ? c.title : '???'}</b><small>${AREAS[id].name}</small></div>
+    return `<div class="job"><div><b>Chương ${orderPos(id) + 1} · ${any ? c.title : '???'}</b><small>${AREAS[id].name}</small></div>
       <span class="parts">${button(`i${id}`, 'Mở đầu', any, d => playIntro(id, d))}
       ${button(`b${id}`, 'Trước boss', S.admin || beaten || seen[`b${id}`], d => playBoss(id, d))}
       ${button(`o${id}`, 'Kết', S.admin || beaten, d => playOutro(id, d))}</span></div>`;

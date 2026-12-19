@@ -96,9 +96,9 @@ const BLESSINGS = [
   { name: 'Cam Lộ', desc: 'Hồi 50% máu cho cả đội, hồi sinh người đã gục', heal: 0.5 },
 ];
 const abyssData = () => S.abyss || (S.abyss = { best: 0, run: null });
-const abyssLevel = floor => Math.max(1, Math.min(230, S.level - 14 + floor * 2));
+const abyssLevel = floor => Math.max(1, Math.min(MAX_LEVEL + 30, S.level - 14 + floor * 2));
 function abyssFoes(floor) {
-  const areaId = rnd(AREAS.length), a = AREAS[areaId], pool = [...a.mobs, ...EXTRA_MOBS[areaId]];
+  const areaId = REALMS[realmOfLv(abyssLevel(floor))].areas[rnd(10)], a = AREAS[areaId], pool = [...a.mobs, ...EXTRA_MOBS[areaId]];
   if (floor % 5 === 0) return { areaId, foes: [[...a.boss, 'boss']] };
   if (floor % 3 === 0) return { areaId, foes: [[...a.mini, 'leader']] };
   const n = floor < 4 ? 1 : floor < 12 ? 2 : 3;

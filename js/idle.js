@@ -17,7 +17,7 @@ function idleData() {
   return S.idle;
 }
 /** Ải được treo: đã mở và quái không cao hơn mình quá 2 cấp. */
-const idleAreas = () => AREAS.map((a, i) => i).filter(i => (S.admin || isAreaOpen(i)) && AREAS[i].quests[0].lv <= S.level + 2);
+const idleAreas = () => AREA_ORDER.filter(i => (S.admin || isAreaOpen(i)) && AREAS[i].quests[0].lv <= S.level + 2);
 const idleLv = i => { const q = AREAS[i].quests; return Math.max(q[0].lv, Math.min(q[q.length - 1].lv, S.level)); };
 /** Tốc độ săn so với mức chuẩn: đội mạnh hơn quái thì nhanh hơn (0.3 – 1.6). */
 function idleSpeed(i) {

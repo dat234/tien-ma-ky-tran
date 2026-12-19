@@ -4,22 +4,22 @@
 
 const TIERS = [
   { name: 'Phàm Phẩm', color: '#c9ced8', lv: 0,   mult: 1 },
-  { name: 'Linh Phẩm', color: '#55e68c', lv: 20,  mult: 1.12 },
-  { name: 'Bảo Phẩm',  color: '#45b6ff', lv: 40,  mult: 1.25 },
-  { name: 'Tiên Phẩm', color: '#c77dff', lv: 60,  mult: 1.4 },
-  { name: 'Thần Phẩm', color: '#ffa53d', lv: 80,  mult: 1.55 },
-  { name: 'Thánh Phẩm', color: '#ff6b5a', lv: 100, mult: 1.7 },
-  { name: 'Chí Tôn',   color: '#ff4fd0', lv: 120, mult: 2.1 },
-  { name: 'Đế Phẩm',   color: '#ffd23a', lv: 140, mult: 1.85 },
-  { name: 'Thiên Đạo', color: '#5affea', lv: 160, mult: 2.0 },
-  { name: 'Hồng Mông', color: '#ff8a3a', lv: 180, mult: 2.15 },
-  { name: 'Vĩnh Hằng', color: '#fffbe0', lv: 200, mult: 2.35 },
+  { name: 'Linh Phẩm', color: '#55e68c', lv: 30,  mult: 1.12 },
+  { name: 'Bảo Phẩm',  color: '#45b6ff', lv: 60,  mult: 1.25 },
+  { name: 'Tiên Phẩm', color: '#c77dff', lv: 90,  mult: 1.4 },
+  { name: 'Thần Phẩm', color: '#ffa53d', lv: 120, mult: 1.55 },
+  { name: 'Thánh Phẩm', color: '#ff6b5a', lv: 150, mult: 1.7 },
+  { name: 'Chí Tôn',   color: '#ff4fd0', lv: 165, mult: 2.1 },
+  { name: 'Đế Phẩm',   color: '#ffd23a', lv: 180, mult: 1.85 },
+  { name: 'Thiên Đạo', color: '#5affea', lv: 210, mult: 2.0 },
+  { name: 'Hồng Mông', color: '#ff8a3a', lv: 240, mult: 2.15 },
+  { name: 'Vĩnh Hằng', color: '#fffbe0', lv: 270, mult: 2.35 },
+  { name: 'Hỗn Nguyên', color: '#ff7af5', lv: 300, mult: 2.6 },
 ];
-/* Phẩm đồ thường theo cấp: 0–5 mỗi 20 cấp tới 139, rồi Đế Phẩm 140, Thiên Đạo 160, Hồng Mông 180, Vĩnh Hằng 200.
-   (Chí Tôn — phẩm 6 — chỉ có ở các bộ.) */
-const normalTier = lv => (lv >= 200 ? 10 : lv >= 180 ? 9 : lv >= 160 ? 8 : lv >= 140 ? 7 : Math.min(5, Math.floor(lv / 20)));
-const NORMAL_TIERS = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10];
-/** Cấp tối thiểu của một món: bộ Vĩnh Hằng mở từ Lv180 dù mang phẩm Vĩnh Hằng. */
+/* Phẩm đồ thường: mỗi 30 cấp một mốc (0, 30, … 300). Phẩm 6 (Chí Tôn) chỉ có ở các bộ. */
+const normalTier = lv => { const k = Math.min(10, Math.floor(Math.max(0, lv) / 30)); return k <= 5 ? k : k + 1; };
+const NORMAL_TIERS = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11];
+/** Cấp tối thiểu của một món (bộ có thể ghi cấp riêng). */
 const tierLv = d => (d.lv != null ? d.lv : TIERS[d.tier].lv);
 
 /* Loại vũ khí: hệ số chỉ số và chỉ số riêng của loại. */
@@ -69,6 +69,8 @@ const LINES = [
     ['Tạo Hóa', '#e8fff0', '#1a5a3a', '#7affb8'], ['Hư Vô', '#e0e0ff', '#0a0a2a', '#8a8aff'], ['Thần Ma', '#ffd8e8', '#4a0a2a', '#ff4a9a']],
   [['Vĩnh Hằng', '#ffffff', '#6a4a1a', '#fff2a0'], ['Bất Diệt', '#fff0f8', '#4a1a5a', '#ff9ae8'], ['Vô Cực', '#f0f8ff', '#1a2a5a', '#a0e0ff'],
     ['Thiên Địa', '#fffbe8', '#3a4a1a', '#d8ff7a'], ['Chư Thiên', '#ffffff', '#5a1a1a', '#ff9a7a'], ['Vạn Cổ', '#f8f0ff', '#2a1a4a', '#e8c8ff']],
+  [['Hỗn Nguyên', '#fff0ff', '#3a0a4a', '#ff7af5'], ['Thái Cực', '#ffffff', '#1a1a1a', '#e8e8ff'], ['Khai Thiên', '#fff4d8', '#6a2a00', '#ffb03a'],
+    ['Vô Lượng', '#e8fff8', '#0a3a4a', '#7affe8'], ['Thần Đế', '#fff8c8', '#5a3a00', '#ffe23a'], ['Diệt Thế', '#ffe0e8', '#4a0012', '#ff3a6a']],
 ];
 const SLOT_NOUNS = { armor: ['Khải', 'Bào'], pants: ['Khố', 'Chiến Ngoa'], ring: ['Giới', 'Ngọc Bội'] };
 const SLOT_NOUNS2 = { armor: ['Chiến Giáp', 'Pháp Y'], pants: ['Hộ Thối', 'Vân Ngoa'], ring: ['Hộ Phù', 'Pháp Giới'] };
@@ -123,10 +125,10 @@ function perkValue(id, tier, quality) {
 }
 const perkText = (id, v) => `${PERKS[id][0]}: ${PERKS[id][1](v)}`;
 
-/* ----- Các bộ: 5 bộ Chí Tôn Lv120 (đứng đầu danh sách) và 6 bộ Lv80–119 ----- */
+/* ----- Các bộ: 5 bộ Chí Tôn Lv165 (đứng đầu danh sách) và 6 bộ Lv120–164 ----- */
 const SET = (name, tier, weapon, pal, two, perks, pieces, stat = null) => ({ name, tier, weapon, pal, two, perks, pieces, stat, supreme: tier === 6 });
-/* Bộ Vĩnh Hằng: phẩm Vĩnh Hằng nhưng mặc được từ Lv180. */
-const ETERNAL = (name, weapon, pal, two, perks, pieces, stat) => ({ ...SET(name, 10, weapon, pal, two, perks, pieces, stat), supreme: true, eternal: true, lv: 180 });
+/* Bộ Vĩnh Hằng: mặc được từ Lv270 (Thần Giới). */
+const ETERNAL = (name, weapon, pal, two, perks, pieces, stat) => ({ ...SET(name, 10, weapon, pal, two, perks, pieces, stat), supreme: true, eternal: true, lv: 270 });
 const SETS = [
   SET('Tru Tiên Kiếm Trận', 6, 'sword', ['#fff2f2', '#a8102c', '#ff4f6d'], { atkPct: 15 }, { swordrain: 6 }, ['Tru Tiên Kiếm', 'Lục Tiên Bào', 'Hãm Tiên Khố', 'Tuyệt Tiên Giới'], 'atk'),
   SET('Hậu Nghệ Xuyên Nhật', 6, 'bow', ['#fff6c8', '#b36200', '#ffd23a'], { critDmg: 35 }, { sunpierce: 1 }, ['Xạ Nhật Thần Cung', 'Kim Ô Vũ Y', 'Kim Ô Khố', 'Thái Dương Giới'], 'crit'),
