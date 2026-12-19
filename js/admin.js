@@ -114,7 +114,7 @@ function adminScreen() {
     gear: d => { adminGearByLevel(+d.q, +d.p); done('Cả đội đã thay đồ'); },
     hero: d => { UI.adminHero = d.id; adminScreen(); },
     set: d => { adminWearSet(UI.adminHero, +d.s); SFX.rare(3); done(`${HEROES[UI.adminHero].name} đã mặc bộ ${SETS[+d.s].name}`); },
-    goto: d => { S.map = +d.a; save(); villageScreen(); },
+    goto: d => { const a = +d.a; S.map = a; S.pos = { R: realmOf(a), id: `h${a}` }; save(); mapScreen({ R: realmOf(a), area: a }); },
     fight: d => { const a = AREAS[+d.a]; S.map = a.id; save(); startBattle(questBattle(a, a.quests[+d.q]), adminScreen, adminScreen); },
     reset: () => modal('<h3>Làm lại tài khoản Admin?</h3><p>Các tài khoản khác không bị ảnh hưởng.</p><div class="row"><button data-m="no">Hủy</button><button class="gold" data-m="yes">Làm lại</button></div>', { yes: () => { newAdmin(); adminScreen(); } }),
   });

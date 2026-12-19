@@ -28,7 +28,7 @@ function autoHunt() {
     const best = run.items.slice().sort((a, b) => rarity(b) - rarity(a) || b.q - a.q || b.plus - a.plus).slice(0, 8);
     rewardScreen({ gold: run.gold, exp: run.exp, stones: run.stones, items: best, levelUps: run.ups, equipped: 0,
       notes: [`${why} · ${run.n} trận thắng trong ~${mins} phút`, `Tổng ${run.items.length} món đồ${run.items.length > best.length ? ` (hiện ${best.length} món tốt nhất)` : ''}${run.souls ? ` · 💠 ${run.souls} Hồn Tinh` : ''}`] },
-    [['Săn tiếp 🔁', autoHunt], ['Về làng ▸', villageScreen]]);
+    [['Săn tiếp 🔁', autoHunt], ['Về bản đồ ▸', villageScreen]]);
   };
   const next = () => {
     if (run.stop) return finish('Đã dừng');

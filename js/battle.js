@@ -68,6 +68,7 @@ class Battle {
     });
     this.E = { dots: [], player: false, units: info.enemies.map(unit), buffs: [], shield: 0, empower: 0 };
     this.P.foe = this.E; this.E.foe = this.P;
+    if (typeof applyEnv === 'function') applyEnv(this, info);   // thời tiết, ngày đêm, địa lợi
 
     this.buildDom(root);
     for (const side of [this.P, this.E]) side.board = new Board(side.canvas, (t, ctx) => this.onTally(side, t, ctx));

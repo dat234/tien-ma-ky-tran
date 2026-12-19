@@ -495,11 +495,12 @@ function grantRewards(battle, board) {
   if (res.potions) res.notes.push(Object.entries(res.potions).filter(([, n]) => n).map(([k, n]) => `${POTIONS[k].icon} +${n} ${POTIONS[k].name}`).join(' · '));
   res.gold = (res.gold + board.gold) * teamBonus('goldPct');
   res.exp = (res.exp + board.exp) * expScale(lv) * teamBonus('expPct');
+  if (battle.env) { res.gold *= 1 + (battle.env.gold || 0); res.exp *= 1 + (battle.env.exp || 0); }
   const q = battle.quest;
   if (q && !S.cleared[q.id] && !S.pending[q.id]) {
     S.pending[q.id] = true;
     res.report = true;
-    res.notes.push('📜 Đã xong việc! Về làng báo cáo trưởng làng để nhận thưởng nhiệm vụ.');
+    res.notes.push('📜 Đã xong việc! Mở Sổ nhiệm vụ để báo cáo nhận thưởng.');
   }
   return payOut(res);
 }

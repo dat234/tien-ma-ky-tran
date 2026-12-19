@@ -50,7 +50,7 @@ function screen(html, actions) {
 function topbar(title, back = true) {
   const need = expNeed(S.level);
   return `<header class="top">
-    ${back ? `<button data-act="home">${ico('home', 'sm')} Về làng</button>` : ''}
+    ${back ? `<button data-act="home">${ico('world', 'sm')} Bản đồ</button>` : ''}
     ${back ? '' : `<button class="account" data-act="rename" title="Đổi tên tài khoản">👤 ${playerName()} ✎</button>
       <span class="utils"><button data-act="cloud" title="Lưu đám mây / chuyển dữ liệu sang máy khác">☁</button><button data-act="switch" title="Đổi tài khoản">⇄</button><button data-act="story" title="Sử ký — đọc lại cốt truyện">📖</button><button data-act="help" title="Cách chơi">?</button><button data-act="sound" title="Âm thanh">${S.sound ? '🔊' : '🔇'}</button><button data-act="fxlite" title="Hiệu ứng gọn: ít hiệu ứng, nhẹ máy">${fxLiteWanted() ? '🍃' : '✨'}</button></span>`}
     <h2>${title}</h2>
@@ -178,107 +178,9 @@ function pickHeroScreen(name) {
 }
 
 /* ----- Làng (màn hình chính): nhân vật đứng giữa làng của map hiện tại ----- */
-const nextQuest = () => AREAS.flatMap(a => a.quests.map((q, i) => ({ a, q, i }))).find(x => !S.cleared[x.q.id]);
+const nextQuest = () => AREA_ORDER.map(id => AREAS[id]).flatMap(a => a.quests.map((q, i) => ({ a, q, i }))).find(x => !S.cleared[x.q.id]);
 
-function villageScreen() {
-  if (S.map == null || !isAreaOpen(S.map)) S.map = 0;
-  UI.hero = S.team[0];
-  S.at = { area: S.map, i: -1 };
-  const area = AREAS[S.map], next = nextQuest();
-  const done = area.quests.filter(q => S.cleared[q.id]).length;
-  let card = '<h3>Cốt truyện đã hoàn thành 🎉</h3><p>Khám phá lại các địa danh để săn boss và gom bộ Chí Tôn.</p><button class="gold" data-act="quests">🗺 Mở bản đồ khu</button>';
-  const waiting = reportable(area.id), doing = activeQuests(area), offered = offers(area).filter(i => questState(area, i) === 'offer');
-  if (waiting.length) {
-    card = `<small>ĐÃ HOÀN THÀNH</small><h3>${waiting[0].name}</h3><p>Báo cáo ${CHIEFS[area.id]} để nhận thưởng.</p><button class="gold" data-act="chief">📜 Báo cáo nhiệm vụ</button>`;
-  } else if (doing.length) {
-    card = `<small>ĐANG LÀM · ${area.name}</small>${doing.slice(0, 3).map(i => `<p><b>✖ ${area.quests[i].name}</b><br>${PLACES[area.id][i]} · Lv ${area.quests[i].lv}</p>`).join('')}
-      <button class="gold" data-act="quests">🗺 Mở bản đồ khu</button>`;
-  } else if (offered.length) {
-    const need = questMinLevel(area.quests[offered[0]]);
-    card = `<small>${area.name} ${done}/10</small><h3>${CHIEFS[area.id]} có việc cần nhờ</h3>
-      ${!S.admin && S.level < need ? `<p class="need">Cần đạt Lv ${need}. Hãy khám phá luyện cấp.</p><button class="gold" data-act="quests">🗺 Mở bản đồ khu</button>` : '<button class="gold" data-act="chief">❗ Nhận nhiệm vụ</button>'}`;
-  } else if (next) {
-    card = `<small>NHIỆM VỤ CHÍNH</small><h3>${next.q.name}</h3><p>Ở ${next.a.name}.</p><button class="gold" data-act="world">${ico('world', 'sm')} Đến ${next.a.name}</button>`;
-  }
-  const order = S.team.length === 3 ? [S.team[1], S.team[0], S.team[2]] : S.team.length === 2 ? [S.team[0], S.team[1]] : S.team;
-  const dock = [['quests', 'quest', 'Bản đồ khu'], ['hunt', 'hunt', 'Săn quái'], ['idle', 'fire', 'Cày ải'], ['world', 'world', 'Thế giới'], ['modes', 'fight', 'Chế độ'], ['heroes', 'hero', 'Tướng'], ['team', 'auto', 'Đội hình'], ['bag', 'bag', 'Trang bị'], ['vault', 'chest', 'Kho đồ'], ['daily', 'daily', 'Hằng ngày'], ['codex', 'help', 'Sổ đồ'], ['shop', 'shop', 'Cửa hàng'], ...(S.admin ? [['admin', 'lock', 'Admin']] : [])];
-  screen(`<div class="hubscreen" style="background-image:url('${sceneArt(area.id)}')">
-      ${topbar(`${area.village} <small>· ${area.name} ${done}/10</small>`, false)}
-      <div class="hubstage">
-        <div class="quest-now panel">${card}</div>
-        <div class="standing"><figure class="chief" data-act="chief">${waiting.length ? '<mark>❓</mark>' : offered.length ? '<mark>❗</mark>' : ''}
-          <img src="${chiefArt(area.id)}" alt="${CHIEFS[area.id]}"><figcaption><b>${CHIEFS[area.id]}</b><small>${waiting.length ? 'Chờ báo cáo' : 'Bấm để nói chuyện'}</small></figcaption></figure>${order.map(id => { const h = HEROES[id], st = heroStats(id); return `<figure class="${id === S.team[0] ? 'lead' : ''}" data-act="heroes">
-          <img src="${heroFull(id, wornBy(id))}" alt="${h.name}"><figcaption><b>${h.name}</b><small>Lv ${S.level} · ❤ ${fmt(st.hp)} · ⚔ ${fmt(st.atk)}</small></figcaption></figure>`; }).join('')}</div>
-        <nav class="dock">${dock.map(([act, icon, label]) => `<button data-act="${act}">${ico(icon, 'lg')}<span>${label}</span>${act === 'daily' && dailyDot() ? '<mark class="dot"></mark>' : ''}${act === 'idle' && S.idle && S.idle.on ? `<mark class="dot ${S.idle.acc.sec >= 12 * 3600 ? '' : 'live'}"></mark>` : ''}</button>`).join('')}</nav>
-      </div>
-    </div>`, {
-    vault: () => vaultScreen(), story: storyBook, quests: () => questScreen(S.map), world: worldScreen, heroes: heroScreen, bag: bagScreen, shop: shopScreen, help: helpModal, rename: renameModal, chief: chiefModal, codex: codexScreen, switch: titleScreen, admin: adminScreen, modes: modesScreen, team: () => formationScreen(),
-    hunt: () => huntMenu(),
-    idle: () => idleScreen(),
-    sound: () => { S.sound = !S.sound; save(); villageScreen(); },
-    fxlite: () => { S.fxLite = !fxLiteWanted(); FX.lite = S.fxLite; save(); villageScreen(); toast(S.fxLite ? '🍃 Hiệu ứng gọn: bật (nhẹ máy, bàn cờ thoáng hơn)' : '✨ Hiệu ứng đầy đủ'); },
-    cloud: () => cloudModal(villageScreen),
-    daily: () => dailyScreen(),
-  });
-  // Lần đầu đặt chân tới một vùng: chiếu đoạn mở đầu chương (đè lên mọi cửa sổ đang mở)
-  storyOnce(`i${area.id}`, done => playIntro(area.id, done));
-}
-
-/* ----- Di chuyển: trên đường có thể gặp quái, rút lui vẫn đi tiếp được ----- */
-function walk(opt, resumeFrom = null) {
-  const from = resumeFrom || opt.from, to = opt.to;
-  const ambush = !resumeFrom && Math.random() < BALANCE.encounterRate;
-  const stop = ambush ? 0.55 : 1;
-  const end = [from[0] + (to[0] - from[0]) * stop, from[1] + (to[1] - from[1]) * stop];
-  const cancel = () => { clearTimeout(UI.t1); clearTimeout(UI.t2); villageScreen(); };
-  screen(`${topbar(`🚶 ${opt.title}`)}${atlas(`${opt.path}${opt.nodes}<div id="walker" style="left:${from[0]}%;top:${from[1]}%"><img src="${heroArt(S.team[0])}" alt=""></div>`, opt.bg)}`, { home: cancel });
-  focusAtlas(from[1]);
-  setTimeout(() => focusAtlas(end[1], true), 80);
-  const walker = document.getElementById('walker');
-  UI.t1 = setTimeout(() => { walker.style.left = `${end[0]}%`; walker.style.top = `${end[1]}%`; }, 60);
-  UI.t2 = setTimeout(() => {
-    if (!walker.isConnected) return;
-    if (!ambush) return opt.onArrive();
-    const info = wildBattle(opt.areaId);
-    const goOn = () => walk(opt, end);
-    const m = modal(`<h3>⚠ ${info.title}</h3><div class="foes">${info.enemies.map(e => `<div class="mini el-${e.el}"><div class="portrait big"><img src="${unitArt(e)}" alt=""></div><b>${e.name}</b><small>Lv ${e.level} ${RANK[e.rank].label}</small></div>`).join('')}</div>
-      <div class="row"><button data-m="run">🏃 Rút lui, đi tiếp</button><button class="gold" data-m="fight">Chiến đấu ⚔</button></div>`,
-    { run: goOn, fight: () => startBattle(info, goOn, goOn) });
-    m.classList.add('alert');
-  }, 1700);
-}
-
-const pathSVG = points => `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${points.map(p => p.join(',')).join(' ')}"/></svg>`;
-
-/* ----- Bản đồ thế giới: đảo cuộn dọc, mỗi map một địa danh ----- */
-function landmark(a) {
-  const open = isAreaOpen(a.id), pct = Math.round(a.quests.filter(q => S.cleared[q.id]).length / a.quests.length * 100);
-  return `<div class="land ${open ? '' : 'locked'} ${a.id === S.map ? 'here' : ''}" style="left:${a.pos[0]}%;top:${a.pos[1]}%" data-act="go" data-a="${a.id}">
-    ${open ? `<div class="flag"><i></i><b>${pct}%</b></div>` : ''}
-    <img class="model" src="${landmarkArt(a.id)}" alt="">${open ? '' : ico('lock', 'lockico')}
-    ${a.id === S.map ? `<img class="me" src="${heroArt(S.team[0])}" alt="">` : ''}
-    <span class="name">${a.name}</span><span class="tag">Lv ${a.quests[0].lv}–${a.quests[9].lv}</span></div>`;
-}
-const worldPath = () => pathSVG(AREAS.map(a => a.pos));
-const atlas = (inner, bg = worldTerrain()) => `<div class="mapview"><div class="atlas" style="background-image:url('${bg}')">${inner}</div></div>`;
-function focusAtlas(yPct, smooth) {
-  const view = document.querySelector('.mapview');
-  if (view) view.scrollTo({ top: view.firstElementChild.offsetHeight * yPct / 100 - view.clientHeight / 2, behavior: smooth ? 'smooth' : 'auto' });
-}
-/** Kéo chuột để di chuyển bản đồ (cảm ứng và con lăn đã cuộn sẵn). */
-function dragToPan(view) {
-  let start = null, moved = false;
-  view.onpointerdown = e => { if (e.pointerType !== 'mouse') return; start = { y: e.clientY, top: view.scrollTop }; moved = false; };
-  view.onpointermove = e => {
-    if (!start || !e.buttons) return;
-    if (Math.abs(e.clientY - start.y) > 6) moved = true;
-    if (moved) view.scrollTop = start.top - (e.clientY - start.y);
-  };
-  view.onpointerup = () => { start = null; };
-  view.addEventListener('click', e => { if (moved) { e.stopPropagation(); moved = false; } }, true);
-}
-
-/* Màn hình thế giới (bản đồ ba giới) nằm ở worldmap.js */
+function villageScreen() { mapScreen({ keep: true }); }
 
 function startBattle(info, after, onFlee = villageScreen) {
   document.querySelectorAll('.modal').forEach(m => m.remove());
@@ -300,7 +202,7 @@ function startBattle(info, after, onFlee = villageScreen) {
         return rewardScreen(r, [['Bỏ cuộc', after], ['Trận tiếp theo ⚔', () => startBattle(next, after, onFlee)]]);
       }
       after();
-      rewardScreen(r, r.report ? [['Ở lại'], ['Về làng báo cáo ▸', () => { S.map = info.areaId; villageScreen(); chiefModal(); }]] : [['Tiếp tục ▸']]);
+      rewardScreen(r, r.report ? [['Ở lại'], ['📜 Báo cáo ngay ▸', () => { villageScreen(); questLog(info.areaId); }]] : [['Tiếp tục ▸']]);
     });
   });
 }
