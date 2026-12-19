@@ -52,9 +52,9 @@ const QUALITY = [
   { name: 'Hiếm', color: '#45b6ff', mult: 1.25, extra: 2 },
   { name: 'Sử Thi', color: '#c77dff', mult: 1.4, extra: 3 },
   { name: 'Truyền Thuyết', color: '#ffa53d', mult: 1.6, extra: 4 },
-  { name: 'Thần Thoại', color: '#ff5b7a', mult: 1.8, extra: 4 },
-  { name: 'Bất Hủ', color: '#ffe45c', mult: 2.0, extra: 5 },
-  { name: 'Vô Thượng', color: '#7ff3ff', mult: 2.25, extra: 5 },
+  { name: 'Thần Thoại', color: '#ff5b7a', mult: 1.72, extra: 4 },
+  { name: 'Bất Hủ', color: '#ffe45c', mult: 1.85, extra: 5 },
+  { name: 'Vô Thượng', color: '#7ff3ff', mult: 2.0, extra: 5 },
 ];
 const MAX_STARS = QUALITY.length - 1;   // 7 sao
 const SHOP_MAX_STARS = 2;

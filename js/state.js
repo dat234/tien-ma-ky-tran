@@ -287,9 +287,11 @@ const PACE = {
 };
 const pace = (rank, lv) => (PACE[rank] ? lerpAt(PACE[rank], lv) : 1);
 const bigTune = (rank, lv) => (BIG_TUNE[rank] ? lerpAt(BIG_TUNE[rank], lv) : 1);
+const QREF = lv => 1.1 + Math.min(0.6, lv / 300);   // đầu game như cũ, càng cao càng giả định đồ nhiều sao
 function makeEnemy([name, icon, el, rank], lv, boost = 1) {
   const r = RANK[rank];
-  const ref = r.upgraded ? refStats(lv, refPlus(lv), 1.1 + Math.min(0.25, lv / 600)) : refStats(lv);
+  // quái mạnh tính theo đồ người chơi hay có: từ khi đồ nhiều sao rơi dễ hơn, mốc này cao hơn trước
+  const ref = r.upgraded ? refStats(lv, refPlus(lv), QREF(lv)) : refStats(lv, 0, 1 + Math.min(0.12, lv / 1200));
   const p = r.upgraded ? pressure(lv) : 1;
   const ease = Math.min(1, 0.75 + lv * 0.02);   // vài trận đầu nhẹ tay cho người mới
   // đầu game chưa có đủ đồ và đồng đội nên Thống Lĩnh / Boss nhẹ hơn, mạnh dần tới Lv70
@@ -306,7 +308,7 @@ function makeEnemy([name, icon, el, rank], lv, boost = 1) {
   return {
     name, icon, el, rank, level: lv,
     stats: {
-      hp: ref.hp * r.hp * p * ease * softHp * tune * boost * bend('foeHp') * pace(rank, lv) * (big ? 1.45 : 1), atk: ref.atk / Math.sqrt(pace(rank, lv)) * (big ? 1.15 : 1) * r.atk * (rank === 'elite' ? Math.sqrt(p) : p) * ease * softAtk * tune * boost * bend('foeAtk'),
+      hp: ref.hp * r.hp * p * ease * softHp * tune * boost * bend('foeHp') * pace(rank, lv) * (big ? 1.8 : rank === 'elite' ? 1 + 0.3 * Math.min(1, lv / 80) : 1), atk: ref.atk / Math.sqrt(pace(rank, lv)) * (big ? 1.15 : 1) * r.atk * (rank === 'elite' ? Math.sqrt(p) : p) * ease * softAtk * tune * boost * bend('foeAtk'),
       armor: ref.armor * r.armor, pen: ref.pen, crit: Math.min(60, ref.crit), critDmg: ref.critDmg, regen: 0,
       enRegen: { normal: 1, elite: 1.5, leader: 2.4, boss: 3 }[rank], lifesteal: 0, dodge: 0, skill: 0,
       reduce: 0,

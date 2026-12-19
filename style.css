@@ -735,3 +735,32 @@ header.top .res { cursor: pointer; }
 /* Lưới nhiều ô đồ: tắt hiệu ứng chạy liên tục (rất nặng khi có hàng trăm ô); ô đang chọn và khung chi tiết vẫn sáng như cũ */
 .grid .icon, .grid .icon::after, .grid .icon s, .vault .icon, .vault .icon::after, .codex .icon, .codex .icon::after { animation: none !important; }
 .grid .icon s, .codex .icon s { display: none; }
+
+/* Đồ 5–6–7 sao trong màn nhận thưởng */
+.drop.st5 .icon, .drop.st6 .icon, .drop.st7 .icon { transform: scale(1.4); filter: drop-shadow(0 0 8px var(--qc)); }
+.drop.st7 .icon { transform: scale(1.5); filter: drop-shadow(0 0 10px #fff) drop-shadow(0 0 18px var(--qc)); }
+.drop[class*="st"] mark { color: var(--qc); font-size: 14px; text-shadow: 0 0 6px var(--qc), 0 0 2px #000; }
+.drop.st7 mark { animation: hue 1.2s linear infinite; font-size: 16px; }
+.dicon { position: relative; }
+.dicon .rays { position: absolute; left: 50%; top: 50%; width: 170px; height: 170px; margin: -85px 0 0 -85px; border-radius: 50%; pointer-events: none; z-index: 0;
+  background: repeating-conic-gradient(from 0deg, var(--qc) 0deg 7deg, transparent 7deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%);
+  opacity: .55; animation: spin 6s linear infinite; }
+.drop.st6 .rays { opacity: .7; animation-duration: 4.5s; }
+.drop.st7 .rays { opacity: .85; animation-duration: 3s; background: repeating-conic-gradient(from 0deg, #ff4f6d 0deg 6deg, transparent 6deg 15deg, #ffd23a 15deg 21deg, transparent 21deg 30deg, #4fd0ff 30deg 36deg, transparent 36deg 45deg); }
+.dicon .icon { position: relative; z-index: 1; }
+
+/* Cày ải */
+.idle { max-width: 900px; margin: 0 auto; padding: 0 12px 20px; }
+.idlenow h3 { margin: 4px 0; }
+.idlebar { position: relative; height: 22px; border-radius: 11px; background: #0006; border: 1px solid #ffffff22; overflow: hidden; margin: 8px 0; }
+.idlebar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff8a2b, #ffd23a); }
+.idlebar span { position: relative; display: block; text-align: center; font-size: 12px; line-height: 22px; text-shadow: 0 0 3px #000; }
+.idleloot { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0; }
+.idleloot span { display: inline-flex; align-items: center; gap: 4px; }
+.idleitems { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0 8px; }
+.idleitems .icon { width: 48px; height: 48px; animation: none !important; }
+.idleareas { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.idleareas button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border-left: 4px solid var(--ac); }
+.idleareas button.on { box-shadow: 0 0 0 2px var(--gold), 0 0 12px #ffd77866; }
+.dock mark.dot.live { background: #ff8a2b; animation: pulse-up 1.4s ease-in-out infinite; }

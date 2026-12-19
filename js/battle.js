@@ -1,5 +1,25 @@
 'use strict';
 const SKILL_PACE = 0.25;   // nhịp chiêu (1 = như cũ)
+/* Hiệu ứng tấn công mà chiêu hỗ trợ đem lại (trọng số để so chiêu nào hỗ trợ tốt hơn) */
+const OFFENSE = { atk: 1, crit: 1.2, pen: 0.7, critDmg: 0.5 };
+/* Ba tướng khởi đầu có chiêu viết riêng: ghi tay phần hỗ trợ của chiêu 1–2 */
+const CUSTOM_SUPPORT = { fire: [[['buff', 'pen', 0.3, 10]], [['buff', 'pen', 0.4, 12], ['empower', 3]]], thunder: [[['buff', 'pen', 0.15, 10]], []], ice: [[], []] };
+const _support = new Map();
+/** Chiêu lv của bộ chiêu kit có hỗ trợ tấn công không: { score, dur } hoặc null. */
+function supportOf(kit, lv) {
+  const key = kit + lv;
+  if (_support.has(key)) return _support.get(key);
+  const sk = SKILLS[kit] && SKILLS[kit][lv - 1];
+  const ops = (CUSTOM_SUPPORT[kit] && CUSTOM_SUPPORT[kit][lv - 1]) || (sk && sk.ops) || [];
+  let score = 0, dur = 0;
+  for (const [kind, a, b, c] of [...ops, ...((sk && sk.boost) || [])]) {
+    if (kind === 'buff' && OFFENSE[a] && b > 0) { score += OFFENSE[a] * b; dur = Math.max(dur, c || 0); }
+    if (kind === 'empower') { score += 0.12 * a; dur = Math.max(dur, 8); }
+  }
+  const res = score >= 0.12 ? { score, dur } : null;
+  _support.set(key, res);
+  return res;
+}
 /* ===== CHIẾN ĐẤU: hai bên, mỗi bên một bàn cờ, đánh theo thời gian thực ===== */
 
 class Battle {
@@ -20,7 +40,7 @@ class Battle {
     this.stun = 0;
     this.time = 0;
     this.aiDelay = BALANCE.moveInterval[info.enemies[0].rank];
-    this.swapCd = 0;
+    this.swapCd = 0; this.combo = null;
     this.rule = info.rule || null;
     this.collected = 0;
 
@@ -831,9 +851,59 @@ class Battle {
     board.run(async () => { await sleep(110); board.hint = null; if (!this.over) await board.play(move); });
   }
 
+  /**
+   * Auto phối hợp chiêu: tướng có chiêu hỗ trợ (tăng công, chí mạng, xuyên giáp, cường hóa đòn) tung trước,
+   * rồi đổi sang tướng đầy năng lượng tung đại chiêu khi hiệu ứng còn hiệu lực. Hết hiệu lực thì lặp lại.
+   * Trả về true nếu bước này đã làm gì đó (tung chiêu / đổi tướng).
+   */
+  comboStep() {
+    const P = this.P, units = P.units, hero = this.active(P), alive = u => u && u.hp > 0;
+    const idx = u => units.indexOf(u), ultReady = u => alive(u) && u.energy >= SKILL_COST[2];
+    const c = this.combo;
+    if (c) {
+      const carrier = units[c.ult];
+      if (this.time > c.until || !ultReady(carrier)) { this.combo = null; return false; }
+      if (!c.cast) {
+        if (hero !== units[c.sup]) return false;
+        if (!this.cast(P, hero, c.lv)) { this.combo = null; return false; }
+        c.cast = true; c.until = this.time + Math.max(3, c.dur - 1.5);
+        return true;
+      }
+      if (hero === carrier) { this.combo = null; return this.cast(P, hero, 3); }
+      if (this.swapCd <= 0) return this.swapTo(c.ult);
+      return false;   // chờ hết thời gian đổi tướng, trong lúc đó vẫn ghép ô
+    }
+    const foe = this.targetOf(P);
+    if (foe.hp / foe.max < 0.1 || hero.hp / hero.max < 0.35) return false;   // sắp kết liễu / đang nguy: để chọn chiêu thường lo
+    const offenseOn = P.empower > 0 || P.buffs.some(b => OFFENSE[b.k] && b.v > 0);
+    if (offenseOn) return false;
+    const supOpt = u => {
+      for (const lv of [2, 1]) {
+        const sp = supportOf(kitOf(u), lv);
+        if (sp && u.energy >= SKILL_COST[lv - 1] && sp.dur >= 6) return { lv, ...sp };
+      }
+      return null;
+    };
+    // (đổi sang tướng hỗ trợ rồi đổi lại tốn 2 lần chờ đổi tướng — mô phỏng cho thấy chậm hơn, nên không làm)
+    if (ultReady(hero)) return false;
+    // tướng đang ra trận có chiêu hỗ trợ, đồng đội đã đầy năng lượng: hỗ trợ rồi đổi người tung đại chiêu
+    const o = supOpt(hero), j = units.findIndex(u => u !== hero && ultReady(u) && u.hp / u.max > 0.3);
+    if (!o || j < 0 || this.swapCd > 0) return false;
+    // chỉ phối hợp khi đáng: phần đại chiêu được tăng thêm + sát thương chiêu hỗ trợ > phần năng lượng bỏ ra
+    const carrier = units[j], estS = KIT_AI[kitOf(hero)].est, estC = KIT_AI[kitOf(carrier)].est;
+    const gain = o.score * estC[2] * carrier.stats.atk * 0.8 + (estS[o.lv - 1] || 0) * hero.stats.atk;
+    const cost = SKILL_COST[o.lv - 1] / 100 * estS[2] * hero.stats.atk;
+    if (gain < cost * 1.15) return false;
+    if (!this.cast(P, hero, o.lv)) return false;
+    if (P.player) { const [x, y] = this.pos(P, hero); FX.text(x, y - 60, `Phối hợp ▸ ${carrier.name}`, '#ffd23a', 18); }
+    this.combo = { ult: j, sup: idx(hero), lv: o.lv, dur: o.dur, cast: true, until: this.time + Math.max(3, o.dur - 1.5) };
+    return true;
+  }
+
   autoPlay() {
+    if (!S.autoSkill && this.comboStep()) return;
     // tự đổi tướng: sắp gục thì lui, hoặc người khác đã đầy năng lượng
-    if (this.swapCd <= 0) {
+    if (this.swapCd <= 0 && !this.combo) {
       const now = this.active(this.P), low = now.hp / now.max < 0.25;
       const i = this.P.units.findIndex(u => u !== now && u.hp > 0 && (low ? u.hp / u.max > 0.55 : u.energy >= 100 && now.energy < 35 && u.hp / u.max > 0.4));
       if (i >= 0) this.swapTo(i);

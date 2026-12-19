@@ -1,6 +1,31 @@
 'use strict';
 /* ===== MÀN HÌNH: lắp trang bị cho tướng, sổ trang bị, kết thúc trận và nhận thưởng ===== */
 
+/** Hiệu ứng khi nhận đồ 5–6–7 sao: càng nhiều sao càng rực rỡ (7 sao: mưa sao, chớp sáng toàn màn, biểu ngữ). */
+function starDropFX(icon, it, level) {
+  if (!icon) return;
+  const box = icon.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+  const q = it.q, color = QUALITY[q].color, n = q - 4;   // 1..3
+  SFX.rare(Math.min(3, Math.max(level, n)));
+  FX.flash(color, 0.35 + n * 0.2);
+  for (let k = 0; k < 3 + n * 3; k++) setTimeout(() => {
+    const c = q === 7 ? RAINBOW[k % 7] : k % 2 ? color : '#fff6c8';
+    FX.ring(x, y, c, 70 + k * 22, 0.6);
+    FX.burst(x, y, c, FX.lite ? 10 : 18 + n * 6, 300 + n * 60, 4 + n);
+  }, k * 110);
+  // sao bay quanh món đồ
+  for (let k = 0; k < q * 2; k++) setTimeout(() => {
+    const a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 70;
+    FX.text(x + Math.cos(a) * d, y + Math.sin(a) * d, '★', k % 3 ? color : '#fff', 18 + n * 5);
+  }, 150 + k * 70);
+  if (q >= 6) { FX.quake(4 + n * 3); setTimeout(() => FX.flash('#ffffff', 0.25), 380); }
+  if (q === 7) {
+    // mưa sao khắp màn hình
+    for (let k = 0; k < (FX.lite ? 12 : 28); k++) setTimeout(() => FX.text(Math.random() * innerWidth, 40 + Math.random() * innerHeight * 0.7, '★', RAINBOW[k % 7], 16 + Math.random() * 16), 300 + k * 45);
+  }
+  if (q >= 6 || level >= 3) FX.banner(`${'★'.repeat(q)} ${QUALITY[q].name}: ${ITEMS[it.id].name}!`, color);
+}
+
 /** Chỉ số, nội tại, hiệu ứng bộ của một món; so sánh với món đang mặc nếu có. */
 function itemDetail(it, worn = null) {
   const d = ITEMS[it.id], t = TIERS[d.tier];
@@ -249,8 +274,8 @@ function rewardScreen(r, buttons) {
   el.innerHTML = `<h1>PHẦN THƯỞNG</h1>
     <div class="rewards"><span>${ico('gold')} +${fmt(r.gold)}</span><span>${ico('exp')} +${fmt(r.exp)} EXP</span>${r.stones.map((n, i) => (n ? `<span style="color:${STONES[i].color}">◆ ${STONES[i].name} +${n}</span>` : '')).join('')}</div>
     ${r.levelUps ? `<p class="lvup">✨ Thăng ${r.levelUps} cấp! Hiện tại Lv ${S.level}</p>` : ''}
-    <div class="loot-row">${r.items.map((it, i) => `<div class="drop r${rarity(it)}" style="animation-delay:${0.25 + i * 0.35}s">
-      <mark>${rarity(it) ? ['', 'SỬ THI!', 'CỰC HIẾM!', '✦ CHÍ TÔN ✦', '✦ VĨNH HẰNG ✦'][rarity(it)] : '&nbsp;'}</mark><div class="dicon">${itemIcon(it)}</div><small>${itemTitle(it)}${it.plus ? ' +' + it.plus : ''}<br>${QUALITY[it.q].name} · Lv ${it.lv}</small></div>`).join('')}</div>
+    <div class="loot-row">${r.items.map((it, i) => `<div class="drop r${rarity(it)} ${it.q >= 5 ? 'st' + it.q : ''}" style="animation-delay:${0.25 + i * 0.35}s;--qc:${QUALITY[it.q].color}">
+      <mark>${rarity(it) >= 3 ? ['', '', '', '✦ CHÍ TÔN ✦', '✦ VĨNH HẰNG ✦'][rarity(it)] + (it.q >= 5 ? ` ${it.q}★` : '') : it.q >= 5 ? `${'★'.repeat(it.q - 4)} ${QUALITY[it.q].name.toUpperCase()} ${it.q}★` : rarity(it) ? ['', 'SỬ THI!', 'CỰC HIẾM!'][rarity(it)] : '&nbsp;'}</mark><div class="dicon">${it.q >= 5 ? '<b class="rays"></b>' : ''}${itemIcon(it)}</div><small>${itemTitle(it)}${it.plus ? ' +' + it.plus : ''}<br>${QUALITY[it.q].name} · Lv ${it.lv}</small></div>`).join('')}</div>
     ${r.equipped ? `<p class="note-s">🛡 Đã tự động mặc ${r.equipped} món tốt hơn</p>` : ''}
     ${r.notes.map(n => `<p class="note-s">${n}</p>`).join('')}
     <div class="row">${buttons.map(([label], i) => `<button class="${i === buttons.length - 1 ? 'gold' : ''}" data-b="${i}">${label}</button>`).join('')}</div>`;
@@ -263,6 +288,7 @@ function rewardScreen(r, buttons) {
   SFX.win();
   r.items.forEach((it, i) => {
     const level = rarity(it);
+    if (it.q >= 5) return setTimeout(() => el.isConnected && starDropFX(el.querySelectorAll('.drop .icon')[i], it, level), 600 + i * 350);
     if (!level) return;
     setTimeout(() => {
       if (!el.isConnected) return;

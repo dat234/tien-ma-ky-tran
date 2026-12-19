@@ -201,7 +201,7 @@ function villageScreen() {
     card = `<small>NHIỆM VỤ CHÍNH</small><h3>${next.q.name}</h3><p>Ở ${next.a.name}.</p><button class="gold" data-act="world">${ico('world', 'sm')} Đến ${next.a.name}</button>`;
   }
   const order = S.team.length === 3 ? [S.team[1], S.team[0], S.team[2]] : S.team.length === 2 ? [S.team[0], S.team[1]] : S.team;
-  const dock = [['quests', 'quest', 'Bản đồ khu'], ['hunt', 'hunt', 'Săn quái'], ['world', 'world', 'Thế giới'], ['modes', 'fight', 'Chế độ'], ['heroes', 'hero', 'Tướng'], ['team', 'auto', 'Đội hình'], ['bag', 'bag', 'Trang bị'], ['vault', 'chest', 'Kho đồ'], ['daily', 'daily', 'Hằng ngày'], ['codex', 'help', 'Sổ đồ'], ['shop', 'shop', 'Cửa hàng'], ...(S.admin ? [['admin', 'lock', 'Admin']] : [])];
+  const dock = [['quests', 'quest', 'Bản đồ khu'], ['hunt', 'hunt', 'Săn quái'], ['idle', 'fire', 'Cày ải'], ['world', 'world', 'Thế giới'], ['modes', 'fight', 'Chế độ'], ['heroes', 'hero', 'Tướng'], ['team', 'auto', 'Đội hình'], ['bag', 'bag', 'Trang bị'], ['vault', 'chest', 'Kho đồ'], ['daily', 'daily', 'Hằng ngày'], ['codex', 'help', 'Sổ đồ'], ['shop', 'shop', 'Cửa hàng'], ...(S.admin ? [['admin', 'lock', 'Admin']] : [])];
   screen(`<div class="hubscreen" style="background-image:url('${sceneArt(area.id)}')">
       ${topbar(`${area.village} <small>· ${area.name} ${done}/10</small>`, false)}
       <div class="hubstage">
@@ -209,11 +209,12 @@ function villageScreen() {
         <div class="standing"><figure class="chief" data-act="chief">${waiting.length ? '<mark>❓</mark>' : offered.length ? '<mark>❗</mark>' : ''}
           <img src="${chiefArt(area.id)}" alt="${CHIEFS[area.id]}"><figcaption><b>${CHIEFS[area.id]}</b><small>${waiting.length ? 'Chờ báo cáo' : 'Bấm để nói chuyện'}</small></figcaption></figure>${order.map(id => { const h = HEROES[id], st = heroStats(id); return `<figure class="${id === S.team[0] ? 'lead' : ''}" data-act="heroes">
           <img src="${heroFull(id, wornBy(id))}" alt="${h.name}"><figcaption><b>${h.name}</b><small>Lv ${S.level} · ❤ ${fmt(st.hp)} · ⚔ ${fmt(st.atk)}</small></figcaption></figure>`; }).join('')}</div>
-        <nav class="dock">${dock.map(([act, icon, label]) => `<button data-act="${act}">${ico(icon, 'lg')}<span>${label}</span>${act === 'daily' && dailyDot() ? '<mark class="dot"></mark>' : ''}</button>`).join('')}</nav>
+        <nav class="dock">${dock.map(([act, icon, label]) => `<button data-act="${act}">${ico(icon, 'lg')}<span>${label}</span>${act === 'daily' && dailyDot() ? '<mark class="dot"></mark>' : ''}${act === 'idle' && S.idle && S.idle.on ? `<mark class="dot ${S.idle.acc.sec >= 12 * 3600 ? '' : 'live'}"></mark>` : ''}</button>`).join('')}</nav>
       </div>
     </div>`, {
     vault: () => vaultScreen(), story: storyBook, quests: () => questScreen(S.map), world: worldScreen, heroes: heroScreen, bag: bagScreen, shop: shopScreen, help: helpModal, rename: renameModal, chief: chiefModal, codex: codexScreen, switch: titleScreen, admin: adminScreen, modes: modesScreen, team: () => formationScreen(),
     hunt: () => huntMenu(),
+    idle: () => idleScreen(),
     sound: () => { S.sound = !S.sound; save(); villageScreen(); },
     fxlite: () => { S.fxLite = !fxLiteWanted(); FX.lite = S.fxLite; save(); villageScreen(); toast(S.fxLite ? '🍃 Hiệu ứng gọn: bật (nhẹ máy, bàn cờ thoáng hơn)' : '✨ Hiệu ứng đầy đủ'); },
     cloud: () => cloudModal(villageScreen),
