@@ -109,7 +109,7 @@ const RANK_REWARD = { normal: 1, elite: 2.2, leader: 3.5, boss: 6, rival: 3 };
 const CURVE = {
   foeHp:  [[1, 0.5],  [20, 0.56], [50, 0.75], [90, 1.2],   [130, 1.55], [200, 1.9], [300, 2.3]],    // máu quái: quyết định thời gian một trận
   foeAtk: [[1, 0.8],  [20, 0.84], [60, 0.96], [100, 1.03], [150, 1.08], [200, 1.12], [300, 1.16]],  // sức đánh của quái
-  fights: [[1, 1.4],  [20, 2.3],  [60, 4.8],  [100, 8.5],  [150, 14],   [200, 22], [250, 30], [300, 40]],    // số lần hạ quái thường để lên một cấp
+  fights: [[1, 1.4],  [20, 2.3],  [60, 5],    [100, 10],   [150, 18],   [200, 28], [250, 42], [300, 60]],    // số lần hạ quái thường để lên một cấp
   gold:   [[1, 2],    [20, 1.8],  [60, 1.4],  [100, 1.15], [150, 1.05], [200, 1]],     // vàng nhận được
   upCost: [[1, 0.45], [20, 0.55], [60, 0.75], [100, 0.95], [150, 1.15], [200, 1.3], [300, 1.5]],    // giá vàng nâng đồ
   stone:  [[1, 2.4],  [20, 2],    [60, 1.4],  [100, 1],    [200, 0.85], [300, 0.8]],               // tỉ lệ rơi đá
@@ -123,7 +123,8 @@ function lerpAt(pts, lv) {
   return pts[pts.length - 1][1];
 }
 const curve = (name, lv) => lerpAt(CURVE[name], lv);
-const killExp = lv => 20 + lv * 6;
+/* EXP tăng theo hàm mũ (x1,018 mỗi cấp): quái cấp thấp gần như không cho EXP với người chơi cấp cao. Lv10 ~100, Lv100 ~3,7 nghìn, Lv170 ~21 nghìn, Lv300 ~380 nghìn mỗi con. */
+const killExp = lv => Math.round((20 + lv * 6) * Math.pow(1.018, lv));
 /* ----- Kinh tế vàng: vàng tăng theo hàm mũ (x1,05 mỗi cấp) — Lv1 ~20, Lv100 ~45 nghìn, Lv200 ~10 triệu mỗi con quái thường.
    Mọi giá trong game (đồ, tướng, đá, nâng cấp) tính theo "số con quái thường" nên luôn cân với thu nhập ở cấp đó. */
 const killGold = lv => Math.round((8 + lv * 3) * Math.pow(1.05, lv) * curve('gold', lv) * (lv > 200 ? Math.pow(1.09, lv - 200) : 1));   // Thần giới: Lv300 ~10 a mỗi con

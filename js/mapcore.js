@@ -75,7 +75,22 @@ function sprite(name, size, v = 0) {
 /* ---------- vẽ một ô ---------- */
 const GR = 128, GM = 20, CG = 4, CN = GR / CG + 1;   // ảnh nền 128px, lề 20px để đặt hình ở mép ô, lưới thô 4px
 function tilePolys(list, z, u0, v0, u1, v1, m) { return list.filter(P => boxHit((z >= 5 ? P.hi : P.lo).box, u0, v0, u1, v1, m)).map(P => (z >= 5 ? P.hi : P.lo)); }
-function pathPoly(g, P, px, py) { const xs = P.xs, ys = P.ys; g.moveTo(px(xs[0]), py(ys[0])); for (let i = 1; i < xs.length; i++) g.lineTo(px(xs[i]), py(ys[i])); g.closePath(); }
+/** Vẽ đa giác; bỏ các đỉnh nằm hẳn ngoài ô (cùng một phía với đỉnh trước và sau) để không phải vẽ cả bờ biển lục địa cho một ô nhỏ. */
+const CLIPB = [-60, MTILE + 60];
+function pathPoly(g, P, px, py, box = null) {
+  const xs = P.xs, ys = P.ys, n = xs.length;
+  if (!box) { g.moveTo(px(xs[0]), py(ys[0])); for (let i = 1; i < n; i++) g.lineTo(px(xs[i]), py(ys[i])); g.closePath(); return; }
+  const [lo, hi] = box, X = new Float32Array(n), Y = new Float32Array(n), C = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { const x = px(xs[i]), y = py(ys[i]); X[i] = x; Y[i] = y; C[i] = (x < lo ? 1 : x > hi ? 2 : 0) | (y < lo ? 4 : y > hi ? 8 : 0); }
+  g.moveTo(X[0], Y[0]);
+  let last = C[0];
+  for (let i = 1; i < n; i++) {
+    if (i < n - 1 && (last & C[i] & C[i + 1])) continue;
+    g.lineTo(X[i], Y[i]); last = C[i];
+  }
+  g.closePath();
+}
+const GRAIN = (() => { const a = new Float32Array(128 * 128); for (let i = 0; i < a.length; i++) a[i] = (hashI(i, 17, 3) - 0.5) * 10; return a; })();
 function renderTile(R, z, tx, ty) {
   const n = 2 ** z, wp = MTILE * n, u0 = tx / n, v0 = ty / n, u1 = (tx + 1) / n, v1 = (ty + 1) / n, T = REALM_SPEC[R];
   const td = MAPC.tdpr, SZ = Math.round(MTILE * td), cv = mkCanvas(SZ, SZ), g = cv.getContext('2d');
@@ -93,14 +108,14 @@ function renderTile(R, z, tx, ty) {
     g.save(); g.lineJoin = 'round';
     [[34, 0.22], [18, 0.3], [8, 0.5]].forEach(([w, a]) => {
       g.strokeStyle = `rgba(${shallow},${a})`; g.lineWidth = Math.min(w, 2 + w * (z / 9));
-      g.beginPath(); landP.forEach(P => pathPoly(g, P, px, py)); waterP.forEach(P => pathPoly(g, P, px, py)); g.stroke();
+      g.beginPath(); landP.forEach(P => pathPoly(g, P, px, py, CLIPB)); waterP.forEach(P => pathPoly(g, P, px, py, CLIPB)); g.stroke();
     });
     g.restore();
     // mặt nạ đất liền (có lề)
-    const mc = mkCanvas(MW, MW), mg = mc.getContext('2d'), hx = u => (u - u0) * wp / 2 + GM, hy = v => (v - v0) * wp / 2 + GM;
+    const mc = mkCanvas(MW, MW), mg = mc.getContext('2d', { willReadFrequently: true }), hx = u => (u - u0) * wp / 2 + GM, hy = v => (v - v0) * wp / 2 + GM;
     mg.fillStyle = '#000'; mg.fillRect(0, 0, MW, MW); mg.fillStyle = '#fff';
-    mg.beginPath(); landP.forEach(P => pathPoly(mg, P, hx, hy)); mg.fill();
-    mg.fillStyle = '#000'; mg.beginPath(); waterP.forEach(P => pathPoly(mg, P, hx, hy)); mg.fill();
+    mg.beginPath(); landP.forEach(P => pathPoly(mg, P, hx, hy, [-8, MW + 8])); mg.fill();
+    mg.fillStyle = '#000'; mg.beginPath(); waterP.forEach(P => pathPoly(mg, P, hx, hy, [-8, MW + 8])); mg.fill();
     lakes.forEach(k => { mg.beginPath(); mg.ellipse(hx(k.u), hy(k.v), Math.max(0.6, k.ru * wp / 2), Math.max(0.6, k.rv * wp / 2), 0, 0, 7); mg.fill(); });
     const d = mg.getImageData(0, 0, MW, MW).data;
     mask = new Uint8Array(MW * MW);
@@ -110,7 +125,7 @@ function renderTile(R, z, tx, ty) {
     lakes.forEach(k => { g.beginPath(); g.ellipse(px(k.u), py(k.v), Math.max(0.8, k.ru * wp), Math.max(0.8, k.rv * wp), 0, 0, 7); g.stroke(); });
   }
   // ---- lưới thô: màu đất, độ cao
-  const CR = new Float32Array(CN * CN), CGr = new Float32Array(CN * CN), CB = new Float32Array(CN * CN), CH = new Float32Array(CN * CN), CT = new Int16Array(CN * CN);
+  const CR = new Float32Array(CN * CN), CGr = new Float32Array(CN * CN), CB = new Float32Array(CN * CN), CH = new Float32Array(CN * CN), CT = new Int16Array(CN * CN), CGap = new Float32Array(CN * CN), NB1 = new Float32Array(CN * CN), NB2 = new Float32Array(CN * CN);
   const P = PROC[R], rock = [[150, 128, 98], [128, 172, 150], [184, 160, 118]][R];
   for (let l = 0; l < CN; l++) for (let k = 0; k < CN; k++) {
     const u = u0 + (k * CG / GR) * (u1 - u0), v = v0 + (l * CG / GR) * (v1 - v0), s = smp.at(u, v), i = l * CN + k;
@@ -124,13 +139,14 @@ function renderTile(R, z, tx, ty) {
     CR[i] = r; CGr[i] = gg; CB[i] = b; CH[i] = s.h;
     if (R) { // nước Tiên/Thần: tô theo độ sâu, Thần Giới có tinh vân
       CT[i] = -1;
-      if (P.countries.length) { let bi = 0, bd = 1e9; P.countries.forEach((c, ci) => { const dd = (c.u - u) ** 2 + (c.v - v) ** 2; if (dd < bd) { bd = dd; bi = ci; } }); CT[i] = bi; }
+      if (R === 2) { NB1[i] = vnoise(u * 40, v * 40, 77); NB2[i] = vnoise(u * 23, v * 23, 78); }
+      if (P.countries.length) { let bi = 0, bd = 1e9, b2 = 1e9; P.countries.forEach((c, ci) => { const dd = (c.u - u) ** 2 + (c.v - v) ** 2; if (dd < bd) { b2 = bd; bd = dd; bi = ci; } else if (dd < b2) b2 = dd; }); CT[i] = bi; CGap[i] = (Math.sqrt(b2) - Math.sqrt(bd)) * wp / 2; }
     }
   }
   // ---- ảnh nền từng điểm ảnh
   const gc = mkCanvas(GR, GR), gctx = gc.getContext('2d'), img = gctx.createImageData(GR, GR), D = img.data;
   const polA = R ? 0.17 * clamp01((7 + T.off - z) / 2.5) : 0, polB = R && z <= 10 + T.off;
-  const seeds = R ? P.countries : null;
+  const seeds = R ? P.countries : null, gOff = (hashI(tx, ty, z) * 128) | 0, gOff2 = (hashI(ty, tx, z + 7) * 128) | 0;
   for (let j = 0; j < GR; j++) {
     const gy = (j + 0.5) / CG, l = Math.min(CN - 2, Math.floor(gy)), fy = gy - l;
     for (let i = 0; i < GR; i++) {
@@ -140,7 +156,7 @@ function renderTile(R, z, tx, ty) {
       let r = CR[a] * w00 + CR[b] * w10 + CR[c] * w01 + CR[d] * w11;
       let gg = CGr[a] * w00 + CGr[b] * w10 + CGr[c] * w01 + CGr[d] * w11;
       let bb = CB[a] * w00 + CB[b] * w10 + CB[c] * w01 + CB[d] * w11;
-      const grain = (hashI(tx * GR + i, ty * GR + j, z) - 0.5) * 10;
+      const grain = GRAIN[((j + gOff) & 127) * 128 + ((i + gOff2) & 127)];
       const o = (j * GR + i) * 4;
       let cov;
       if (R === 0) {
@@ -150,23 +166,20 @@ function renderTile(R, z, tx, ty) {
       } else {
         const h = CH[a] * w00 + CH[b] * w10 + CH[c] * w01 + CH[d] * w11;
         const gxh = ((CH[b] - CH[a]) * (1 - fy) + (CH[d] - CH[c]) * fy) / CG, gyh = ((CH[c] - CH[a]) * (1 - fx) + (CH[d] - CH[b]) * fx) / CG;
-        const dist = h / (Math.hypot(gxh, gyh) + 1e-9);   // khoảng cách tới bờ, tính bằng điểm ảnh
+        const dist = h / (Math.sqrt(gxh * gxh + gyh * gyh) + 1e-9);   // khoảng cách tới bờ, tính bằng điểm ảnh
         if (dist < -0.5) {   // nước (biển mây / hư không)
           const t = clamp01(-h / 0.4);
           r = shallow[0] + (deep[0] - shallow[0]) * t; gg = shallow[1] + (deep[1] - shallow[1]) * t; bb = shallow[2] + (deep[2] - shallow[2]) * t;
-          if (R === 2) { const nb = vnoise((u0 + (i / GR) * (u1 - u0)) * 40, (v0 + (j / GR) * (v1 - v0)) * 40, 77); r += nb * 60 * (1 - t * 0.5); bb += nb * 40; gg += (vnoise((u0 + i / GR * (u1 - u0)) * 23, (v0 + j / GR * (v1 - v0)) * 23, 78) - 0.5) * 30; }
+          if (R === 2) { const nb = NB1[a] * w00 + NB1[b] * w10 + NB1[c] * w01 + NB1[d] * w11; r += nb * 60 * (1 - t * 0.5); bb += nb * 40; gg += (NB2[a] * w00 + NB2[b] * w10 + NB2[c] * w01 + NB2[d] * w11 - 0.5) * 30; }
           if (dist > -5) { const sh = (5 + dist) / 5 * 0.35; r *= 1 - sh; gg *= 1 - sh; bb *= 1 - sh * 0.6; }   // bóng vách của lục địa trôi nổi
           D[o] = r + grain; D[o + 1] = gg + grain; D[o + 2] = bb + grain; D[o + 3] = 255;
           continue;
         }
         cov = clamp01(dist + 0.5);
         if (dist < 2.5) { const t = 1 - dist / 2.5; r += (T.shore[0] - r) * t * 0.8; gg += (T.shore[1] - gg) * t * 0.8; bb += (T.shore[2] - bb) * t * 0.8; }
-        if (polA > 0 || polB) {
-          const uu = u0 + ((i + 0.5) / GR) * (u1 - u0), vv = v0 + ((j + 0.5) / GR) * (v1 - v0);
-          let d1 = 1e9, d2 = 1e9, ci = 0;
-          for (let q = 0; q < seeds.length; q++) { const dd = (seeds[q].u - uu) ** 2 + (seeds[q].v - vv) ** 2; if (dd < d1) { d2 = d1; d1 = dd; ci = q; } else if (dd < d2) d2 = dd; }
-          if (polA > 0) { const c2 = seeds[ci].rgb; r += (c2[0] - r) * polA; gg += (c2[1] - gg) * polA; bb += (c2[2] - bb) * polA; }
-          if (polB) { const gap = (Math.sqrt(d2) - Math.sqrt(d1)) * wp / 2; if (gap < 0.9) { const t = (1 - gap / 0.9) * 0.55; r *= 1 - t; gg *= 1 - t * 0.9; bb *= 1 - t * 0.6; } }
+        if (polA > 0 || polB) {   // màu và biên giới quốc gia: nội suy từ lưới thô
+          if (polA > 0) { const c2 = seeds[CT[fx < 0.5 ? (fy < 0.5 ? a : c) : (fy < 0.5 ? b : d)]].rgb; r += (c2[0] - r) * polA; gg += (c2[1] - gg) * polA; bb += (c2[2] - bb) * polA; }
+          if (polB) { const gap = CGap[a] * w00 + CGap[b] * w10 + CGap[c] * w01 + CGap[d] * w11; if (gap < 2) { const t = (1 - gap / 2) * 0.5; r *= 1 - t; gg *= 1 - t * 0.9; bb *= 1 - t * 0.6; } }
         }
         if (cov < 1) {   // khử răng cưa mép: trộn với màu nước nông
           r = shallow[0] + (r - shallow[0]) * cov; gg = shallow[1] + (gg - shallow[1]) * cov; bb = shallow[2] + (bb - shallow[2]) * cov; cov = 1;
@@ -211,15 +224,15 @@ function drawPolitics(g, z, px, py, landP, u0, v0, u1, v1, m) {
   g.save();
   // vùng màu các nước (thu nhỏ mới thấy)
   const tint = 0.2 * clamp01((6.5 - z) / 2.5);
-  g.beginPath(); landP.forEach(P => pathPoly(g, P, px, py)); g.clip();
+  g.beginPath(); landP.forEach(P => pathPoly(g, P, px, py, CLIPB)); g.clip();
   if (tint > 0) {
     C.forEach((cell, i) => { if (cell.length < 3) return; g.globalAlpha = tint; g.fillStyle = cs[i].color; g.beginPath(); cell.forEach((p, k) => (k ? g.lineTo(px(p[0]), py(p[1])) : g.moveTo(px(p[0]), py(p[1])))); g.closePath(); g.fill(); });
-    g.globalAlpha = tint * 1.4; g.fillStyle = '#ffd24a'; g.beginPath(); pathPoly(g, PHAM.dv, px, py); g.fill();
+    g.globalAlpha = tint * 1.4; g.fillStyle = '#ffd24a'; g.beginPath(); pathPoly(g, PHAM.dv, px, py, CLIPB); g.fill();
   }
   g.globalAlpha = 1;
   // biên giới các nước khác (không vẽ trong lãnh thổ Đại Việt)
   if (z >= 2.4 && z < 10) {
-    g.save(); g.beginPath(); g.rect(-10, -10, MTILE + 20, MTILE + 20); pathPoly(g, PHAM.dv, px, py); g.clip('evenodd');
+    g.save(); g.beginPath(); g.rect(-10, -10, MTILE + 20, MTILE + 20); pathPoly(g, PHAM.dv, px, py, CLIPB); g.clip('evenodd');
     g.strokeStyle = 'rgba(120,60,140,.75)'; g.lineWidth = z < 5 ? 1 : 1.6; g.setLineDash([4, 3]);
     g.beginPath();
     C.forEach((cell, i) => cell.forEach((p, k) => { const j = p[2]; if (j > i && cs[j].ci !== cs[i].ci) { const q = cell[(k + 1) % cell.length]; g.moveTo(px(p[0]), py(p[1])); g.lineTo(px(q[0]), py(q[1])); } }));
@@ -227,7 +240,7 @@ function drawPolitics(g, z, px, py, landP, u0, v0, u1, v1, m) {
   }
   // tỉnh của Đại Việt
   if (z >= 5.5 && boxHit(PHAM.dv.box, u0, v0, u1, v1, m)) {
-    g.save(); g.beginPath(); pathPoly(g, PHAM.dv, px, py); g.clip();
+    g.save(); g.beginPath(); pathPoly(g, PHAM.dv, px, py, CLIPB); g.clip();
     if (z < 9) { const a = 0.12 * clamp01((9 - z) / 2); PHAM.provCells.forEach((cell, i) => { g.globalAlpha = a; g.fillStyle = ['#ffb070', '#ffd070', '#a0e070', '#70d0ff', '#c0a0ff', '#ff90b0', '#90f0c0', '#f0f080'][PHAM.provinces[i].ri]; g.beginPath(); cell.forEach((p, k) => (k ? g.lineTo(px(p[0]), py(p[1])) : g.moveTo(px(p[0]), py(p[1])))); g.fill(); }); g.globalAlpha = 1; }
     g.strokeStyle = 'rgba(150,70,50,.55)'; g.lineWidth = z < 8 ? 0.8 : 1.3; g.setLineDash([3, 2]);
     g.beginPath(); PHAM.provCells.forEach((cell, i) => cell.forEach((p, k) => { if (p[2] > i) { const q = cell[(k + 1) % cell.length]; g.moveTo(px(p[0]), py(p[1])); g.lineTo(px(q[0]), py(q[1])); } })); g.stroke();
@@ -445,8 +458,17 @@ function mapFrame(now) {
     MAPC.dirty = true;
   }
   if (MAPC.queue.length) more = true;
-  const fx = MAPC.hooks.animating && MAPC.hooks.animating();
-  if (MAPC.dirty || fx || more) { drawMap(dt); MAPC.dirty = false; if (MAPC.queue.length) more = true; }
+  const fx = !!(MAPC.hooks.animating && MAPC.hooks.animating());
+  if (MAPC.dirty || more) { drawMap(dt); MAPC.dirty = false; if (MAPC.queue.length) more = true; MAPC.fxT = 0; }
+  // lớp hiệu ứng riêng (mưa, tuyết, vòng sáng nhân vật): vẽ ~30 khung/giây, không vẽ lại cả bản đồ
+  if (MAPC.fxc && (fx || MAPC.fxOn)) {
+    if (now - (MAPC.fxT || 0) > 33) {
+      const f = MAPC.fxg, d = MAPC.dpr;
+      f.setTransform(d, 0, 0, d, 0, 0); f.clearRect(0, 0, MAPC.W, MAPC.H);
+      if (fx && MAPC.hooks.fxdraw) MAPC.hooks.fxdraw(f, Math.min(0.1, (now - (MAPC.fxT || now)) / 1000 || 0.033));
+      MAPC.fxT = now; MAPC.fxOn = fx;
+    }
+  }
   if (more || fx) MAPC.raf = requestAnimationFrame(mapFrame);
 }
 function drawMap(dt) {
@@ -640,12 +662,16 @@ function bindMapInput(cv) {
   cv.onwheel = e => { e.preventDefault(); if (MAPC.lock) return; const [x, y] = pos(e); zoomAt(MAPC.cam.z - e.deltaY * (e.deltaMode ? 0.05 : 0.0022), x, y); };
 }
 function mountMap(cv) {
-  MAPC.cv = cv; MAPC.g = cv.getContext('2d');
-  MAPC.dpr = Math.min(2, window.devicePixelRatio || 1); MAPC.tdpr = Math.min(1.5, MAPC.dpr);
+  MAPC.cv = cv; MAPC.g = cv.getContext('2d', { alpha: false });
+  let fxc = cv.parentNode.querySelector('canvas.mapfx');
+  if (!fxc) { fxc = document.createElement('canvas'); fxc.className = 'mapfx'; cv.after(fxc); }
+  MAPC.fxc = fxc; MAPC.fxg = fxc.getContext('2d'); MAPC.fxOn = true;
+  MAPC.dpr = Math.min(2, window.devicePixelRatio || 1); MAPC.tdpr = Math.min(typeof FX !== 'undefined' && FX.lite ? 1 : 1.5, MAPC.dpr);
   const fit = () => {
     const r = cv.getBoundingClientRect();
     MAPC.W = Math.max(50, r.width); MAPC.H = Math.max(50, r.height);
     cv.width = Math.round(MAPC.W * MAPC.dpr); cv.height = Math.round(MAPC.H * MAPC.dpr);
+    if (MAPC.fxc) { MAPC.fxc.width = cv.width; MAPC.fxc.height = cv.height; }
     clampCam(); mapRequest();
   };
   fit();

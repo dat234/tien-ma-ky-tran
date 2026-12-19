@@ -165,8 +165,10 @@ const PHAM_STAGES = [
 ];
 let FOG_CACHE = null;
 function revealCircles(R) {
-  const key = `${R}|${S.admin}|${JSON.stringify(S.fogx && S.fogx[R] && S.fogx[R].length)}|${AREAS.filter(a => isAreaOpen(a.id)).length}`;
-  if (FOG_CACHE && FOG_CACHE.key === key) return FOG_CACHE.val;
+  const now = performance.now();
+  if (FOG_CACHE && FOG_CACHE.R === R && now - FOG_CACHE.t < 1500) return FOG_CACHE.val;   // tính lại tối đa 1,5 giây một lần
+  const key = `${R}|${S.admin}|${S.fogx && S.fogx[R] && S.fogx[R].length}|${AREAS.filter(a => isAreaOpen(a.id)).length}`;
+  if (FOG_CACHE && FOG_CACHE.key === key) { FOG_CACHE.t = now; FOG_CACHE.R = R; return FOG_CACHE.val; }
   let val;
   if (S.admin) val = { all: true, circles: [] };
   else {
@@ -181,7 +183,7 @@ function revealCircles(R) {
     (S.fogx[R] || []).forEach(c => out.push(c));
     val = { all: false, circles: out };
   }
-  FOG_CACHE = { key, val };
+  FOG_CACHE = { key, val, R, t: now };
   return val;
 }
 function isRevealed(R, u, v, k = 0.8) {
@@ -222,8 +224,8 @@ function checkDiscovery(R) {
   const pct = discoverPct(R), got = S.disc[R] || 0, step = Math.floor(pct / 5) * 5;
   if (step <= got) return;
   S.disc[R] = step;
-  const lv = Math.max(1, S.level), res = emptyReward();
-  res.gold = killGold(lv) * 25 * (step / 5); res.exp = killExp(lv) * 12 * (step / 5);
+  const lv = realmLv(R), res = emptyReward();
+  res.gold = killGold(lv) * 25 * (step / 5); res.exp = killExp(lv) * 12 * (step / 5) * expScale(lv);
   res.stones[rollStone(lv, 'leader')] += 2 + step / 10; addTokens(res, 2 + Math.floor(step / 10));
   res.notes.push(`🧭 Đã khám phá ${step}% ${REALMS[R].name}!`);
   payOut(res); save();
@@ -311,7 +313,15 @@ const KN_TYPES = {
   beast: { icon: '🐉', name: 'Linh thú xuất thế' }, shrine: { icon: '🙏', name: 'Miếu thần cổ' }, merchant: { icon: '🐫', name: 'Thương đoàn lạc đường' },
 };
 const KN_WIN = 2 * 3600 * 1000;
+const KN_CACHE = {};
 function knList(R) {
+  const c = KN_CACHE[R], now = performance.now();
+  if (c && now - c.t < 2000 && c.n === Object.keys(S.kn).length) return c.list;
+  const list = knBuild(R);
+  KN_CACHE[R] = { t: now, list, n: Object.keys(S.kn).length };
+  return list;
+}
+function knBuild(R) {
   const w = Math.floor(Date.now() / KN_WIN), open = REALMS[R].areas.filter(id => isAreaOpen(id)), out = [];
   if (!open.length) return out;
   for (let k = 0; k < 7; k++) {
@@ -331,7 +341,7 @@ const MV = { R: 0, sel: null, hits: [], walk: null, crumbT: 0, parts: [], path: 
 function mapScreen(opt = {}) {
   const pos = mapState(), R = opt.R != null ? opt.R : MV.keepR != null && opt.keep ? MV.keepR : pos.R;
   if (!realmOpenM(R)) return toast('Chưa tới được giới này');
-  buildGraph(R); setRealm(R); MV.R = R; MV.keepR = R; MV.sel = null;
+  buildGraph(R); setRealm(R); MV.R = R; MV.keepR = R; MV.sel = null; FOG_CACHE = null;
   const need = expNeed(S.level), lead = S.team[0];
   const realms = REALMS.map((r, i) => `<button class="${i === R ? 'on' : ''} ${realmOpenM(i) ? '' : 'dim'}" data-act="realm" data-r="${i}" style="--rc:${r.color}">${realmOpenM(i) ? '' : '🔒'}${r.name}</button>`).join('');
   const dock = [['quests', 'quest', 'Nhiệm vụ'], ['fight', 'fight', 'Chiến đấu'], ['heroes', 'hero', 'Tướng'], ['bag', 'bag', 'Hành trang'], ['shop', 'shop', 'Cửa hàng'], ['daily', 'daily', 'Hằng ngày']];
@@ -365,7 +375,7 @@ function mapScreen(opt = {}) {
   });
   const cv = document.getElementById('mapcv');
   MAPC.bounds = revealBounds(R);
-  MAPC.hooks = { tap: onMapTap, items: drawMarkers, under: drawUnder, over: drawOver, fog: revealCircles, hidden: (u, v) => !isRevealed(MV.R, u, v, 0.9), night: () => nightFactor(MV.R), animating: () => !!MV.walk || (MV.parts.length > 0) || weatherFxOn() };
+  MAPC.hooks = { tap: onMapTap, items: drawMarkers, under: drawUnder, over: drawOver, fog: revealCircles, hidden: (u, v) => !isRevealed(MV.R, u, v, 0.9), night: () => nightFactor(MV.R), animating: () => weatherFxOn() || !(typeof FX !== 'undefined' && FX.lite), fxdraw: drawFx };
   // camera
   const p = mapState(), [pu, pv] = p.R === R ? posUV() : areaSpots(REALMS[R].areas.find(id => isAreaOpen(id)) ?? REALMS[R].areas[0]).hub;
   if (opt.cam) Object.assign(MAPC.cam, opt.cam);
@@ -443,7 +453,9 @@ function drawMarkers(g, items) {
   const R = MV.R, z = MAPC.cam.z, wp = wpx(z);
   MV.hits = [];
   const hubXY = [], cur = S.map;
-  const order = MG.nodes[R].slice().sort((a, b) => (b.kind === 'hub' && b.area === cur) - (a.kind === 'hub' && a.area === cur) || (b.kind === 'hub' ? orderPos(b.area) : -1) - (a.kind === 'hub' ? orderPos(a.area) : -1));
+  const okey = `${R}|${cur}|${MG.nodes[R].length}`;
+  if (MV.okey !== okey) { MV.okey = okey; MV.order = MG.nodes[R].slice().sort((a, b) => (b.kind === 'hub' && b.area === cur) - (a.kind === 'hub' && a.area === cur) || (b.kind === 'hub' ? orderPos(b.area) : -1) - (a.kind === 'hub' ? orderPos(a.area) : -1)); }
+  const order = MV.order;
   for (const n of order) {
     const [x, y] = toScreen(n.u, n.v);
     if (x < -60 || y < -60 || x > MAPC.W + 60 || y > MAPC.H + 60) continue;
@@ -477,6 +489,16 @@ function drawMarkers(g, items) {
     items.push(markerItem(g, x, y, badgeIcon('✨', '#7a3ad8', 22, '#ffe14a'), 'Điểm lạ', 70, { node: k }));
   }
 }
+const W_BLOB = {};
+/** Đốm mây thời tiết vẽ sẵn một lần cho mỗi kiểu. */
+function wBlob(w) {
+  if (W_BLOB[w]) return W_BLOB[w];
+  const col = { rain: '90,110,150', storm: '60,60,90', snow: '235,240,250', fog: '220,220,220', sand: '220,180,110', heat: '255,140,60', spirit: '200,255,230', aurora: '120,255,200', divine: '255,240,160', starfall: '200,180,255', chaos: '180,80,255' }[w] || '200,200,200';
+  const c = mkCanvas(64, 64), g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, `rgba(${col},.26)`); gr.addColorStop(1, `rgba(${col},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return (W_BLOB[w] = c);
+}
 function drawUnder(g) {
   const R = MV.R, wp = wpx(MAPC.cam.z), cell = wp / WCELL;
   // mây thời tiết khi nhìn xa
@@ -487,10 +509,7 @@ function drawUnder(g) {
       const u = (cx + 0.5) / WCELL, v = (cy + 0.5) / WCELL, w = weatherAt(R, u, v);
       if (w === 'clear' || w === 'cloudy' || !isRevealed(R, u, v, 1)) continue;
       const [x, y] = toScreen(u, v), r = cell * 0.55;
-      const col = { rain: '90,110,150', storm: '60,60,90', snow: '235,240,250', fog: '220,220,220', sand: '220,180,110', heat: '255,140,60', spirit: '200,255,230', aurora: '120,255,200', divine: '255,240,160', starfall: '200,180,255', chaos: '180,80,255' }[w] || '200,200,200';
-      const gr = g.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, `rgba(${col},.26)`); gr.addColorStop(1, `rgba(${col},0)`);
-      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+      g.drawImage(wBlob(w), x - r, y - r, r * 2, r * 2);
       if (cell > 40 && w !== 'fog' && hashI(cx, cy, 77) < 0.3) { g.globalAlpha = 0.85; g.fillText(WEATHER[w].icon, x, y); g.globalAlpha = 1; }
     }
     g.restore();
@@ -513,8 +532,7 @@ function drawOver(g, dt) {
   if (p.R === MV.R || MV.walk) {
     const [u, v] = MV.walk ? MV.walk.pos : posUV(), [x, y] = toScreen(u, v), t = performance.now() / 1000;
     g.save();
-    const pr = 14 + (t * 30 % 14);
-    g.fillStyle = `rgba(40,130,255,${0.35 * (1 - (pr - 14) / 14)})`; g.beginPath(); g.arc(x, y, pr, 0, 7); g.fill();
+    g.fillStyle = 'rgba(40,130,255,.22)'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill();
     g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill();
     g.fillStyle = '#2a7ae0'; g.beginPath(); g.arc(x, y, 6.5, 0, 7); g.fill();
     const img = heroImg();
@@ -525,7 +543,6 @@ function drawOver(g, dt) {
     }
     g.restore();
   }
-  weatherParticles(g, dt);
   // đường dẫn vị trí
   const now = performance.now();
   if (now - MV.crumbT > 250) {
@@ -534,6 +551,15 @@ function drawOver(g, dt) {
     if (el) { const t = crumbAt(MV.R, MAPC.cam.u, MAPC.cam.v, MAPC.cam.z); if (el.textContent !== t) el.textContent = t; }
     updateChips();
   }
+}
+/* lớp hiệu ứng: vòng sáng nhấp nháy quanh nhân vật + hạt thời tiết */
+function drawFx(g, dt) {
+  const p = mapState();
+  if ((p.R === MV.R && !MV.walk) && !(typeof FX !== 'undefined' && FX.lite)) {
+    const [u, v] = posUV(), [x, y] = toScreen(u, v), t = performance.now() / 1000, pr = 14 + (t * 30 % 14);
+    g.fillStyle = `rgba(40,130,255,${0.35 * (1 - (pr - 14) / 14)})`; g.beginPath(); g.arc(x, y, pr, 0, 7); g.fill();
+  }
+  weatherParticles(g, dt);
 }
 let HERO_IMG = null;
 function heroImg() { const src = heroArt(S.team[0]); if (!HERO_IMG || HERO_IMG.srcKey !== src) { HERO_IMG = new Image(); HERO_IMG.srcKey = src; HERO_IMG.onload = mapRequest; HERO_IMG.src = src; } return HERO_IMG; }
@@ -631,7 +657,11 @@ function openSheet(n) {
 }
 const BIOME_NAME = { ice: 'băng nguyên', tundra: 'đài nguyên', taiga: 'rừng lá kim', temperate: 'đồng cỏ và rừng thưa', steppe: 'thảo nguyên', desert: 'sa mạc', savanna: 'xavan', tropical: 'rừng nhiệt đới', jungle: 'rừng rậm', delta: 'đồng bằng lúa nước', karst: 'núi đá vôi', bamboo: 'rừng trúc', forest: 'rừng sâu sương mù', volcano: 'vùng núi lửa', snow: 'tuyết sơn', storm: 'cao nguyên sấm sét', sand: 'biển cát', castle: 'thành quách cổ', heaven: 'biển mây thánh địa', demon: 'ma địa', meadow: 'tiên thảo nguyên', jade: 'rừng ngọc bích', divine: 'thần nguyên', aether: 'tinh không thạch lâm' };
 const poiLv = n => { const open = REALMS[n.R].areas.filter(id => isAreaOpen(id)); if (!open.length) return n.R * 100 + 1; const a = open.slice().sort((x, y) => d2n(n, MG.byId[`h${x}`]) - d2n(n, MG.byId[`h${y}`]))[0]; return areaLevel(a); };
-const exploreCost = R => Math.round(killGold(Math.max(1, S.level)) * 20);
+const exploreCost = R => Math.round(killGold(realmLv(R)) * 20);
+/** Cấp quái của một giới: theo vùng mở xa nhất của giới đó (Phàm Giới tối đa Lv100). */
+function realmLv(R) { const open = REALMS[R].areas.filter(id => isAreaOpen(id)); return open.length ? areaLevel(open.sort((a, b) => orderPos(b) - orderPos(a))[0]) : R * 100 + 1; }
+/** Cấp quái ở một chỗ trên bản đồ: theo vùng gần nhất. */
+const spotLv = (R, u, v) => areaLevel(nearestArea(R, u, v));
 function canExplore(R, u, v) { const F = revealCircles(R); return F.all || F.circles.some(([x, y, r]) => Math.hypot(x - u, y - v) < r + baseR(R) * 4); }
 function sheetAction(a) {
   const n = MV.sel;
@@ -764,8 +794,8 @@ const backToMap = () => mapScreen({ keep: true, cam: { ...MAPC.cam } });
 function firstVisit(n, res) {
   if (S.seen[n.id]) return false;
   S.seen[n.id] = Date.now();
-  const lv = Math.max(1, S.level);
-  res.gold += killGold(lv) * 6; res.exp += killExp(lv) * 4;
+  const lv = spotLv(n.R, n.u, n.v);
+  res.gold += killGold(lv) * 6; res.exp += killExp(lv) * 4 * expScale(lv);
   res.notes.push(`🧭 Khám phá mới: ${n.name}`);
   return true;
 }
@@ -780,7 +810,7 @@ function poiVisit(n) {
 function poiExplore(n, lv) {
   S.poi = S.poi || {}; S.poi[n.id] = Date.now(); save();
   const area = nearestArea(n.R, n.u, n.v), back = backToMap;
-  const quick = (txt, extra) => { const res = emptyReward(); extra(res); res.notes.push(txt); payOut(res); save(); back(); rewardScreen(res, [['Tiếp tục ▸']]); };
+  const quick = (txt, extra) => { const res = emptyReward(); extra(res); res.exp *= expScale(lv); res.notes.push(txt); payOut(res); save(); back(); rewardScreen(res, [['Tiếp tục ▸']]); };
   if (n.type === 'vein') return quick(`💠 Tu luyện ở ${n.name}: linh khí thấm vào kinh mạch. Phúc lành "Linh khí" (+10% máu, +5% công) trong 5 trận.`, res => { res.exp = killExp(lv) * 45; S.boon = { name: 'Linh khí', hp: 0.1, atk: 0.05, n: 5 }; });
   if (n.type === 'temple' && Math.random() < 0.6) return quick(`⛩ Thắp hương ở ${n.name}. Phúc lành "Thần hộ" (+12% công) trong 5 trận.`, res => { res.gold = killGold(lv) * 5; S.boon = { name: 'Thần hộ', atk: 0.12, n: 5 }; });
   if (n.type === 'peak' || n.type === 'gate') {
@@ -821,8 +851,8 @@ function townVisit(n) {
     shop: shopScreen,
     tea: () => {
       S.townT[n.id] = Date.now();
-      const R = n.R, lv = Math.max(1, S.level), res = emptyReward();
-      res.exp = killExp(lv) * 6;
+      const R = n.R, lv = spotLv(n.R, n.u, n.v), res = emptyReward();
+      res.exp = killExp(lv) * 6 * expScale(lv);
       // tin đồn: chỉ đường tới một vùng còn trong sương mù gần đó
       const F = revealCircles(R);
       let hint = null;
@@ -837,7 +867,7 @@ const dirName = (dx, dy) => { const a = Math.atan2(-dy, dx) * 180 / Math.PI; ret
 function knEvent(n) {
   S.kn[n.id] = Date.now();
   const lv = areaLevel(n.area), res = emptyReward(), T = KN_TYPES[n.type];
-  const done = txt => { res.notes.push(txt); payOut(res); save(); backToMap(); rewardScreen(res, [['Tiếp tục ▸']]); };
+  const done = txt => { res.exp *= expScale(lv); res.notes.push(txt); payOut(res); save(); backToMap(); rewardScreen(res, [['Tiếp tục ▸']]); };
   switch (n.type) {
     case 'treasure': res.gold = killGold(lv) * randInt(15, 30); res.items.push(rollItem(lv, Math.random() < 0.3 ? 'questBoss' : 'quest')); return done(`${T.icon} ${T.name}: bên trong toàn vàng bạc!`);
     case 'herb': res.stones[rollStone(lv, 'leader')] += randInt(2, 5); res.stones[rollStone(lv, 'elite')] += randInt(1, 3); return done(`${T.icon} Hái được ${T.name.toLowerCase()}, luyện thành đá nâng cấp.`);

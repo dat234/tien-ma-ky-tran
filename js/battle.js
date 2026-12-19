@@ -397,7 +397,7 @@ class Battle {
     if (side.player) {
       const L = this.info.lv;
       const gold = Math.min(this.cap.gold - this.loot.gold, t.count[TILE.GOLD] * Math.max(0.6 + L * 0.18, killGold(L) * 0.045) * x2);
-      const exp = Math.min(this.cap.exp - this.loot.exp, t.count[TILE.BOOK] * (0.6 + L * 0.18) * x2);
+      const exp = Math.min(this.cap.exp - this.loot.exp, t.count[TILE.BOOK] * Math.max(0.6 + L * 0.18, killExp(L) * 0.012) * x2);
       if (gold) { this.loot.gold += gold; label(`🪙 +${Math.round(gold)}`, '#ffd24a', -24); }
       if (exp) { this.loot.exp += exp; label(`📜 +${Math.round(exp)}`, '#e8c39a', 44); }
     }

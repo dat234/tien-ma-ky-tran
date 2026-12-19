@@ -429,8 +429,8 @@ const LOOT = {
 };
 /** Đánh quái cao cấp hơn mình: +6% thưởng mỗi cấp, tối đa +60%; thấp hơn quá 8 cấp thì giảm dần. */
 const lootBonus = lv => { const d = lv - S.level; return d >= 0 ? Math.min(1.6, 1 + d * 0.06) : d >= -8 ? 1 : Math.max(0.5, 1 + (d + 8) * 0.06); };
-/** Quái thấp hơn mình quá 8 cấp cho ít EXP dần. */
-const expScale = lv => Math.max(0.1, 1 - Math.max(0, S.level - lv - 8) * 0.12);
+/** Quái thấp hơn mình quá 5 cấp cho ít EXP dần (−15% mỗi cấp, còn tối thiểu 2%). */
+const expScale = lv => Math.max(0.02, 1 - Math.max(0, S.level - lv - 5) * 0.15);
 /** Trần vàng/EXP nhặt được trên bàn cờ trong một trận. */
 function lootCap(battle) {
   const k = battle.enemies.reduce((sum, e) => sum + RANK_REWARD[e.rank], 0);
@@ -523,7 +523,7 @@ function reportQuest(q) {
   if (S.accepted) delete S.accepted[q.id];
   S.cleared[q.id] = true;
   const lv = q.lv, isBoss = q.foes.some(f => f[3] === 'boss');
-  const res = { gold: killGold(lv) * (isBoss ? 25 : 6), exp: expNeed(lv) * (isBoss ? 0.8 : 0.3), stones: [0, 0, 0, 0], items: [], notes: [] };
+  const res = { gold: killGold(lv) * (isBoss ? 25 : 6), exp: expNeed(lv) * (isBoss ? 0.8 : 0.3) * expScale(lv), stones: [0, 0, 0, 0], items: [], notes: [] };
   res.stones[rollStone(lv, isBoss ? 'boss' : 'elite')] += (isBoss ? 5 : 2) + Math.floor(lv / 60);
   if (isBoss || Math.random() < 0.45) res.items.push(rollItem(lv, isBoss ? 'questBoss' : 'quest'));
   if (q.id === 'm9_9') res.items.push(withPlus(randomSetPiece(lv, true), 'questBoss'));
