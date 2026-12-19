@@ -36,7 +36,7 @@ function adminEternalTeam() { const list = ETERNAL_SETS(); S.team.forEach((hero,
 function adminAscendAll() { if (typeof ensureExtras === 'function') ensureExtras(); S.ascend = S.ascend || {}; for (const id of Object.keys(HEROES)) S.ascend[id] = ASC_MAX; }
 
 /** Thêm một món rồi mặc ngay; món cũ đang mặc ở ô đó bị bỏ nếu không còn ai dùng, cho kho đỡ đầy. */
-function adminGive(id, hero, quality = 4, plus = BALANCE.maxPlus) {
+function adminGive(id, hero, quality = MAX_STARS, plus = BALANCE.maxPlus) {
   const def = ITEMS[id];
   const it = makeItem(id, Math.max(1, tierLv(def), S.level), quality);
   it.plus = plus;
@@ -86,7 +86,7 @@ function adminScreen() {
         <div class="tabs"><button class="gold" data-act="vault">📦 Mở Kho đồ cá nhân</button><button data-act="chests">🎁 +10 mỗi loại rương</button><button data-act="bag">🎒 Túi trang bị</button></div></section>
       <section class="panel"><h3>Trang bị cho cả đội theo cấp hiện tại</h3>
         <div class="tabs"><button data-act="gear" data-q="0" data-p="0">Đồ cửa hàng +0</button><button data-act="gear" data-q="2" data-p="5">Đồ Hiếm +5</button>
-          <button data-act="gear" data-q="4" data-p="10">Đồ Truyền Thuyết +10</button>
+          <button data-act="gear" data-q="4" data-p="10">Đồ Truyền Thuyết +10</button><button data-act="gear" data-q="7" data-p="10">Đồ Vô Thượng 7★ +10</button>
           <button class="gold" data-act="eternal">✧ Cả đội mặc bộ Vĩnh Hằng +10 (cần Lv180)</button></div></section>
       <section class="panel"><h3>Mặc đồ bộ +10</h3>
         <div class="tabs">${S.heroes.map(id => `<button class="${UI.adminHero === id ? 'on' : ''}" data-act="hero" data-id="${id}">${HEROES[id].name}</button>`).join('')}</div>

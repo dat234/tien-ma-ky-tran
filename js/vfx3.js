@@ -7,7 +7,7 @@ const IMPACT = (() => {
   const L = VFX.lib, { TAU, rand, lerp, clamp, easeOut, easeIn, fade, glow, add, over, path } = L;
   const pal = el => VFX.PAL[el] || VFX.PAL.fire;
   /** vẽ fn(g, p, t) trong dur giây (không bị xóa khi chiêu khác chen vào) */
-  const draw = (dur, fn, delay = 0) => (dur *= 0.75, delay *= 0.75, FX.add({ type: 'draw', dur: dur + delay, fn: (g, t) => { if (t >= delay) fn(g, clamp((t - delay) / dur), t - delay); } }));
+  const draw = (dur, fn, delay = 0) => (dur *= 0.55, delay *= 0.55, FX.add({ type: 'draw', dur: dur + delay, fn: (g, t) => { if (t >= delay) fn(g, clamp((t - delay) / dur), t - delay); } }));
   const lite = () => FX.lite;
 
   /* ----- những mảnh ghép nhỏ ----- */

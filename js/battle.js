@@ -1,5 +1,5 @@
 'use strict';
-const SKILL_PACE = 0.55;   // nhịp chiêu (1 = như cũ)
+const SKILL_PACE = 0.25;   // nhịp chiêu (1 = như cũ)
 /* ===== CHIẾN ĐẤU: hai bên, mỗi bên một bàn cờ, đánh theo thời gian thực ===== */
 
 class Battle {

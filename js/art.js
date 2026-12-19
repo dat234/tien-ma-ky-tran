@@ -6,6 +6,40 @@
 const CUSTOM_ART = {};
 
 const artCache = new Map();
+/* Hình SVG vẽ lại rất tốn trên máy yếu (iPhone 8): chuyển dần sang ảnh PNG ở nền, lần vẽ sau dùng ảnh PNG. */
+(() => {
+  const set = artCache.set.bind(artCache), queue = [], ready = [];
+  let loading = 0, timer = 0;
+  // 1) nạp hình SVG (trình duyệt giải mã ở nền), 2) mỗi nhịp chép vài hình sang PNG, tối đa ~8ms để không giật
+  function pump() {
+    timer = 0;
+    while (loading < 4 && queue.length) {
+      const [key, url] = queue.pop(), img = new Image();   // hình mới yêu cầu (đang hiện trên màn) làm trước
+      loading++;
+      img.onload = () => { loading--; ready.push([key, url, img]); kick(); };
+      img.onerror = () => { loading--; kick(); };
+      img.src = url;
+    }
+    const t0 = performance.now();
+    while (ready.length && performance.now() - t0 < 8) {
+      const [key, url, img] = ready.shift();
+      if (artCache.get(key) !== url) continue;
+      try {
+        const size = key.includes('|') ? 240 : 132, c = document.createElement('canvas');
+        c.width = c.height = size;
+        c.getContext('2d').drawImage(img, 0, 0, size, size);
+        set(key, c.toDataURL('image/png'));
+      } catch (e) { queue.length = 0; ready.length = 0; return; }   // trình duyệt không cho chép SVG: giữ hình SVG
+    }
+    if (ready.length || queue.length) kick();
+  }
+  const kick = () => { if (!timer) timer = setTimeout(pump, 40); };
+  artCache.set = (key, url) => {
+    set(key, url);
+    if (typeof url === 'string' && url.startsWith('data:image/svg')) { queue.push([key, url]); kick(); }
+    return artCache;
+  };
+})();
 const svgURL = (body, defs = '') => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><defs>${defs}</defs>${body}</svg>`);
 

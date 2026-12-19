@@ -175,9 +175,10 @@ class Board {
     tally.from = [sx / marked.size, sy / marked.size];
     if (exploded) { SFX.boom(); FX.quake(7); } else SFX.match(ctx.combo || 1);
     this.onTally(tally, ctx);
-    await sleep(170);
+    // ô bị chiêu phá: rơi nhanh hơn để chiêu kết thúc gọn
+    await sleep(ctx.cast ? 60 : 170);
     this.collapse();
-    await sleep(230);
+    await sleep(ctx.cast ? 100 : 230);
   }
 
   collapse() {

@@ -226,7 +226,7 @@ function codexScreen() {
 
 /* ----- Kết thúc trận rồi tới nhận thưởng ----- */
 /** Độ hiếm để làm hiệu ứng: 0 thường · 1 Sử Thi · 2 Truyền Thuyết hoặc đồ bộ · 3 Chí Tôn. */
-const rarity = it => { const d = ITEMS[it.id]; return d.eternal ? 4 : d.supreme ? 3 : d.set !== null || it.q >= 4 || d.tier >= 9 ? 2 : it.q >= 3 || it.plus >= 4 || d.tier >= 7 ? 1 : 0; };
+const rarity = it => { const d = ITEMS[it.id]; return d.eternal ? 4 : d.supreme ? 3 : d.set !== null || it.q >= 6 || d.tier >= 9 ? 2 : it.q >= 5 || it.plus >= 5 || d.tier >= 7 ? 1 : 0; };
 
 function resultScreen(win, info, log, next) {
   const el = document.createElement('div');

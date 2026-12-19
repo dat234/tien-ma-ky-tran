@@ -49,7 +49,7 @@ const VFX = (() => {
     g.drawImage(glowSprite(color), x - r, y - r, r * 2, r * 2);
   }
   /** fn(g, p, t) chạy trong `dur` giây, bắt đầu sau `delay` giây. */
-  const SPEED = 0.45;   // mọi màn diễn chạy nhanh hơn: chiêu ngắn gọn, trận không bị chờ
+  const SPEED = 0.3;   // màn diễn chiêu gọn: đại chiêu khoảng 1 giây   // mọi màn diễn chạy nhanh hơn: chiêu ngắn gọn, trận không bị chờ
   /* Mỗi lúc chỉ diễn một chiêu: chiêu mới xóa màn cũ, chiêu yếu hơn của quái không chen ngang chiêu lớn của người chơi. */
   let castId = 0, stage = { id: 0, prio: -1, until: 0 };
   const clock = () => performance.now() / 1000;

@@ -54,24 +54,37 @@ function autoHunt() {
 /* ----- Bán / phân giải đồ hàng loạt ----- */
 const BULK_RULES = [
   ['q0', 'Đồ Thường (không sao)', it => it.q === 0],
-  ['q1', 'Đồ tới 1 sao', it => it.q <= 1],
-  ['q2', 'Đồ tới 2 sao', it => it.q <= 2],
-  ['low', 'Mọi đồ thấp hơn cấp bạn ≥ 20', it => it.lv <= S.level - 20],
+  ['q1', 'Tới 1 sao', it => it.q <= 1],
+  ['q2', 'Tới 2 sao', it => it.q <= 2],
+  ['q3', 'Tới 3 sao', it => it.q <= 3],
+  ['q4', 'Tới 4 sao', it => it.q <= 4],
+  ['low', 'Thấp hơn cấp bạn ≥ 20', it => it.lv <= S.level - 20],
 ];
-/** Đồ được phép dọn: không đang mặc, không đồ bộ, không Chí Tôn, chưa nâng từ +5. */
-const bulkSafe = it => !ownerOf(it.uid) && !(S.lock && S.lock[it.uid]) && ITEMS[it.id].set === null && ITEMS[it.id].tier < 6 && it.plus < 5;
-const salvageOf = it => { const t = ITEMS[it.id].tier; return [1 + it.q + Math.floor(it.plus / 2), t >= 3 ? 1 + Math.floor(it.q / 2) : 0, t >= 5 && it.q >= 2 ? 1 : 0, 0]; };
+/** Dọn theo phẩm cấp: 't3' = mọi đồ phẩm Linh Phẩm (tier 3)… */
+const bulkRule = key => key[0] === 't' ? [key, TIERS[+key.slice(1)].name, it => ITEMS[it.id].tier === +key.slice(1)] : BULK_RULES.find(r => r[0] === key) || BULK_RULES[0];
+/** Đồ được phép dọn: không đang mặc, không khóa, không đồ bộ, chưa nâng từ +5. Dọn theo sao/cấp không đụng đồ Chí Tôn trở lên; dọn theo phẩm cấp thì chọn phẩm nào dọn phẩm đó. */
+const bulkSafe = (it, byTier = false) => !ownerOf(it.uid) && !(S.lock && S.lock[it.uid]) && ITEMS[it.id].set === null && (byTier || ITEMS[it.id].tier < 6) && it.plus < 5;
+/** Đá nhận được khi phân giải: phẩm càng cao, càng nhiều sao, cộng càng cao thì đá càng tốt. */
+const salvageOf = it => {
+  const d = ITEMS[it.id], t = d.tier, q = it.q, set = d.set !== null ? 1 : 0;
+  return [1 + q + Math.floor(it.plus / 2), t >= 3 ? 1 + Math.floor(q / 2) + set : 0, t >= 5 && q >= 2 ? 1 + Math.floor((q - 2) / 2) + set : 0, t >= 7 && q >= 5 ? 1 + (q >= 7 ? 1 : 0) + set : 0];
+};
+const stoneText = st => st.map((n, i) => (n ? `<span style="color:${STONES[i].color}">◆${n}</span>` : '')).join(' ');
 function bulkModal(after) {
-  const pickRule = UI.bulk || 'q0', rule = BULK_RULES.find(r => r[0] === pickRule) || BULK_RULES[0];
-  const list = S.inv.filter(it => bulkSafe(it) && rule[2](it));
+  const rule = bulkRule(UI.bulk || 'q0'), byTier = rule[0][0] === 't';
+  const list = S.inv.filter(it => bulkSafe(it, byTier) && rule[2](it));
+  const tiersHave = [...new Set(S.inv.filter(it => bulkSafe(it, true)).map(it => ITEMS[it.id].tier))].sort((a, b) => a - b);
   const gold = list.reduce((a, it) => a + sellPrice(it), 0);
   const st = list.reduce((a, it) => salvageOf(it).map((n, i) => a[i] + n), [0, 0, 0, 0]);
   const m = modal(`<div class="bulk"><h3>🧹 Dọn kho nhanh</h3>
-    <p class="dim">Không bao giờ đụng tới: đồ đang mặc, đồ bộ, đồ Chí Tôn, đồ đã nâng từ +5.</p>
+    <p class="dim">Không bao giờ đụng tới: đồ đang mặc, đồ đã khóa 🔒, đồ bộ, đồ đã nâng từ +5.</p>
+    <b class="dim">Theo sao / cấp</b>
     <div class="tabs">${BULK_RULES.map(([k, name]) => `<button class="${k === rule[0] ? 'on' : ''}" data-c="${k}">${name}</button>`).join('')}</div>
+    <b class="dim">Theo phẩm cấp (mọi số sao)</b>
+    <div class="tabs">${tiersHave.length ? tiersHave.map(t => `<button class="${'t' + t === rule[0] ? 'on' : ''}" style="color:${TIERS[t].color}" data-c="t${t}">${TIERS[t].name}</button>`).join('') : '<small class="dim">Không có món nào dọn được</small>'}</div>
     <p><b>${list.length}</b> món phù hợp.</p>
     <div class="row"><button class="gold" data-c="sell" ${list.length ? '' : 'disabled'}>Bán hết · 🪙 ${fmt(gold)}</button>
-      <button data-c="salv" ${list.length ? '' : 'disabled'}>Phân giải thành đá · ${st.map((n, i) => (n ? `<span style="color:${STONES[i].color}">◆${n}</span>` : '')).join(' ')}</button>
+      <button data-c="salv" ${list.length ? '' : 'disabled'}>Phân giải thành đá · ${stoneText(st)}</button>
       <button data-m="close">Đóng</button></div></div>`, { close: after });
   m.addEventListener('click', e => {
     const b = e.target.closest('[data-c]'); if (!b) return;

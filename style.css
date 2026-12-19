@@ -731,3 +731,7 @@ header.top .res { cursor: pointer; }
 .vitem .row { margin-top: 6px; gap: 6px; justify-content: flex-start; }
 .vitem .row button { padding: 5px 12px; font-size: 13px; }
 .vtiers { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 10px; font-weight: 700; font-size: 13.5px; }
+
+/* Lưới nhiều ô đồ: tắt hiệu ứng chạy liên tục (rất nặng khi có hàng trăm ô); ô đang chọn và khung chi tiết vẫn sáng như cũ */
+.grid .icon, .grid .icon::after, .grid .icon s, .vault .icon, .vault .icon::after, .codex .icon, .codex .icon::after { animation: none !important; }
+.grid .icon s, .codex .icon s { display: none; }

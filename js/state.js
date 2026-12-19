@@ -345,8 +345,9 @@ function gainExp(amount) {
 
 /** Tỉ lệ phẩm chất theo nguồn rơi: quái càng mạnh, đồ càng xịn. */
 const QUALITY_ODDS = {
-  normal: [55, 33, 12, 0, 0], elite: [15, 45, 32, 8, 0], leader: [0, 28, 45, 23, 4], boss: [0, 5, 40, 40, 15],
-  quest: [0, 35, 45, 18, 2], questBoss: [0, 0, 25, 50, 25],
+  /* 0..7 sao — đồ nhiều sao rơi thường hơn trước, 6–7 sao vẫn hiếm (chủ yếu từ boss) */
+  normal: [40, 32, 18, 7, 2.5, 0.5, 0, 0], elite: [8, 30, 32, 18, 8, 3, 0.8, 0.2], leader: [0, 12, 28, 28, 18, 9, 4, 1],
+  boss: [0, 0, 12, 26, 28, 18, 11, 5], quest: [0, 15, 32, 28, 15, 7, 2.5, 0.5], questBoss: [0, 0, 5, 18, 30, 24, 15, 8],
 };
 function rollQuality(source) {
   let r = Math.random() * 100;
@@ -358,14 +359,15 @@ function randomSetPiece(lv, supreme = false) {
   return makeItem(`set_${pick(pool)}_${pick(Object.keys(SLOTS))}`, lv, rollQuality('boss'));
 }
 const SET_ODDS = { normal: 0.008, elite: 0.03, leader: 0.07, boss: 0.18, quest: 0.05, questBoss: 0.35 };
-/** Đồ rơi có thể sẵn +1..+5: nguồn càng mạnh càng dễ ra cộng cao. */
+/** Đồ rơi có thể sẵn +1..+7 (tối đa +7): nguồn càng mạnh càng dễ ra cộng cao. */
+const DROP_MAX_PLUS = 7;
 const PLUS_ODDS = {
-  normal: [78, 13, 6, 2, 0.8, 0.2], elite: [62, 20, 10, 5, 2, 1], leader: [45, 25, 15, 8, 5, 2], boss: [28, 25, 20, 14, 8, 5],
-  quest: [50, 25, 14, 7, 3, 1], questBoss: [15, 22, 25, 20, 11, 7],
+  normal: [74, 14, 7, 3, 1.2, 0.5, 0.2, 0.1], elite: [55, 21, 11, 6, 3.5, 2, 1, 0.5], leader: [38, 24, 16, 10, 6, 3.5, 1.8, 0.7],
+  boss: [20, 22, 20, 15, 10, 7, 4, 2], quest: [45, 25, 14, 8, 4, 2.2, 1.2, 0.6], questBoss: [10, 18, 22, 19, 13, 9, 6, 3],
 };
 function withPlus(item, source) {
   let r = Math.random() * 100;
-  item.plus = Math.max(0, PLUS_ODDS[source].findIndex(w => (r -= w) < 0));
+  item.plus = Math.min(DROP_MAX_PLUS, Math.max(0, PLUS_ODDS[source].findIndex(w => (r -= w) < 0)));
   return item;
 }
 const rollItem = (lv, source) => withPlus(rollBaseItem(lv, source), source);
