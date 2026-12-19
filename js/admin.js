@@ -10,7 +10,7 @@ function newAdmin() {
   S.inv = []; S.equip = {};
   adminLevel(MAX_LEVEL);
   S.team = ['origin', 'thanatos', 'nuwa'].filter(id => HEROES[id]);
-  adminEternalTeam();
+  adminGenesisTeam();
   adminRefill();
   adminAscendAll();
   S.adminV = ADMIN_VERSION;
@@ -31,6 +31,8 @@ function adminRefill() {
   for (const k of Object.keys(S.chests || {})) S.chests[k] = Math.max(S.chests[k], 20);
 }
 const ETERNAL_SETS = () => SETS.map((s, i) => i).filter(i => SETS[i].eternal);
+const GENESIS_SETS = () => SETS.map((s, i) => i).filter(i => SETS[i].genesis);
+function adminGenesisTeam() { const list = GENESIS_SETS(); S.team.forEach((hero, i) => adminWearSet(hero, list[i % list.length])); }
 /** Mỗi người trong đội mặc một bộ Vĩnh Hằng khác nhau, +10 Truyền Thuyết. */
 function adminEternalTeam() { const list = ETERNAL_SETS(); S.team.forEach((hero, i) => adminWearSet(hero, list[i % list.length])); }
 function adminAscendAll() { if (typeof ensureExtras === 'function') ensureExtras(); S.ascend = S.ascend || {}; for (const id of Object.keys(HEROES)) S.ascend[id] = ASC_MAX; }
@@ -87,11 +89,11 @@ function adminScreen() {
       <section class="panel"><h3>Trang bị cho cả đội theo cấp hiện tại</h3>
         <div class="tabs"><button data-act="gear" data-q="0" data-p="0">Đồ cửa hàng +0</button><button data-act="gear" data-q="2" data-p="5">Đồ Hiếm +5</button>
           <button data-act="gear" data-q="4" data-p="10">Đồ Truyền Thuyết +10</button><button data-act="gear" data-q="7" data-p="10">Đồ Vô Thượng 7★ +10</button>
-          <button class="gold" data-act="eternal">✧ Cả đội mặc bộ Vĩnh Hằng +10 (cần Lv270)</button></div></section>
+          <button class="gold" data-act="eternal">✧ Cả đội mặc bộ Vĩnh Hằng +10 (cần Lv270)</button><button class="gold" data-act="genesis">✺ Cả đội mặc bộ Sáng Thế +10 (cần Lv250)</button></div></section>
       <section class="panel"><h3>Mặc đồ bộ +10</h3>
         <div class="tabs">${S.heroes.map(id => `<button class="${UI.adminHero === id ? 'on' : ''}" data-act="hero" data-id="${id}">${HEROES[id].name}</button>`).join('')}</div>
-        <div class="tabs">${SETS.map((s, i) => `<button style="color:${TIERS[ITEMS[`set_${i}_sword`].tier].color}" data-act="set" data-s="${i}">${s.eternal ? '✧ ' : s.supreme ? '✦ ' : ''}${s.name}${s.eternal ? ' (Lv180)' : ''}</button>`).join('')}</div>
-        <p><small>✧ Vĩnh Hằng (Lv270, mạnh nhất) · ✦ Chí Tôn (Lv165)</small></p>
+        <div class="tabs">${SETS.map((s, i) => `<button style="color:${TIERS[ITEMS[`set_${i}_sword`].tier].color}" data-act="set" data-s="${i}">${s.genesis ? '✺ ' : s.eternal ? '✧ ' : s.supreme ? '✦ ' : ''}${s.name}${s.genesis ? ' (Lv250)' : s.eternal ? ' (Lv270)' : ''}</button>`).join('')}</div>
+        <p><small>✺ Sáng Thế (Lv250, mạnh nhất, siêu hiếm) · ✧ Vĩnh Hằng (Lv270) · ✦ Chí Tôn (Lv165)</small></p>
         <p><small>Muốn lấy từng món lẻ: mở <button data-act="codex">📖 Sổ đồ</button>, chọn món rồi bấm "Lấy món này".</small></p></section>
       <section class="panel"><h3>Đánh ngay (mọi bản đồ đã mở khoá)</h3>${AREA_ORDER.map(id => fightRow(AREAS[id])).join('')}</section>
       <section class="panel"><div class="tabs"><button data-act="reset">♻ Làm lại tài khoản Admin</button></div></section>
@@ -107,6 +109,7 @@ function adminScreen() {
     ascoff: () => { S.ascend = {}; done('Đã bỏ đột phá'); },
     heroes: heroScreen, recruit: recruitScreen, bag: bagScreen, vault: () => vaultScreen(),
     chests: () => { ensureVault(); for (const k of Object.keys(S.chests)) S.chests[k] += 10; done('Đã thêm 10 rương mỗi loại'); },
+    genesis: () => { if (S.level < 250) adminLevel(250); adminGenesisTeam(); SFX.rare(3); done('Cả đội đã mặc bộ Sáng Thế +10'); },
     eternal: () => { if (S.level < 270) adminLevel(270); adminEternalTeam(); SFX.rare(3); done('Cả đội đã mặc bộ Vĩnh Hằng +10'); },
     gear: d => { adminGearByLevel(+d.q, +d.p); done('Cả đội đã thay đồ'); },
     hero: d => { UI.adminHero = d.id; adminScreen(); },

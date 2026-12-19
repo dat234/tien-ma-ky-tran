@@ -383,7 +383,7 @@ function rollQuality(source) {
 }
 /** Mảnh bộ: từ Lv80 là bộ Thần/Thánh, từ Lv120 có thể ra Chí Tôn. */
 function randomSetPiece(lv, supreme = false) {
-  const pool = SETS.map((set, i) => i).filter(i => (supreme === 'eternal' ? SETS[i].eternal : supreme ? SETS[i].supreme && !SETS[i].eternal : !SETS[i].supreme && TIERS[SETS[i].tier].lv <= lv));
+  const pool = SETS.map((set, i) => i).filter(i => (supreme === 'genesis' ? SETS[i].genesis : supreme === 'eternal' ? SETS[i].eternal : supreme ? SETS[i].supreme && !SETS[i].eternal && !SETS[i].genesis : !SETS[i].supreme && TIERS[SETS[i].tier].lv <= lv));
   return makeItem(`set_${pick(pool)}_${pick(Object.keys(SLOTS))}`, lv, rollQuality('boss'));
 }
 const SET_ODDS = { normal: 0.008, elite: 0.03, leader: 0.07, boss: 0.18, quest: 0.05, questBoss: 0.35 };
@@ -401,6 +401,8 @@ function withPlus(item, source) {
 const rollItem = (lv, source) => withPlus(rollBaseItem(lv, source), source);
 function rollBaseItem(lv, source) {
   const strong = source === 'boss' || source === 'questBoss';
+  // Sáng Thế: siêu hiếm (boss Lv250+ khoảng 1/180 mỗi món rơi), mạnh nhất game
+  if (lv >= 250 && Math.random() < SET_ODDS[source] * 0.03) return randomSetPiece(lv, 'genesis');
   if (lv >= 270 && Math.random() < SET_ODDS[source] * 0.1) return randomSetPiece(lv, 'eternal');
   if (lv >= 165 && Math.random() < SET_ODDS[source] * 0.18) return randomSetPiece(lv, true);
   if (lv >= 120 && Math.random() < SET_ODDS[source]) return randomSetPiece(lv);
@@ -538,7 +540,7 @@ function reportQuest(q) {
   if (K === 'cave') { res.stones[rollStone(lv, 'boss')] += 3; res.chests = { ...(res.chests || {}), [lv >= 60 ? 'silver' : 'bronze']: 1 }; res.notes.push('🕳 Trong hang còn sót kho báu cổ.'); }
   if (K === 'escort') { res.gold *= 1.6; res.notes.push('🛡 Đoàn tới nơi an toàn: tiền công hậu hĩnh.'); }
   if (K === 'realm') { res.items.push(withPlus(rollItem(lv, 'questBoss'), 'questBoss')); res.potions.atk += 1; res.notes.push('🌀 Bí cảnh khép lại, để lại bảo vật bên trong.'); }
-  if (q.id === 'm29_9') res.items.push(withPlus(randomSetPiece(lv, 'eternal'), 'questBoss'));
+  if (q.id === 'm29_9') res.items.push(withPlus(randomSetPiece(lv, 'eternal'), 'questBoss'), withPlus(randomSetPiece(lv, 'genesis'), 'questBoss'));
   const gift = questHero(q);
   if (gift && joinHero(gift.id)) res.notes.push(`${gift.icon} ${gift.name} — ${gift.title} (hệ ${ELEMENTS[gift.el].name}) cảm phục và xin đi theo!`);
   const un = BOSS_UNLOCKS[q.id];

@@ -797,3 +797,8 @@ header.top .res { cursor: pointer; }
 .qkind.k-duel { background: #c8503a; } .qkind.k-tour { background: #d8a020; color: #2a1a00; } .qkind.k-sect { background: #2f8a7a; }
 .qkind.k-cave { background: #6a4a2a; } .qkind.k-escort { background: #3a6ac8; } .qkind.k-realm { background: #8a5aff; }
 p.rounds { font-weight: 900; margin: 6px 0 0; }
+
+/* Sáng Thế: phẩm cao nhất */
+.icon.t12 { border: 4px solid transparent; background: radial-gradient(circle, #fffbe8, #f0d8ff 45%, #2a1a4a 80%) padding-box, conic-gradient(from var(--ang), #ff4f6d, #ffd23a, #4fff9a, #4fd0ff, #a45bff, #ff4fd0, #ff4f6d) border-box; box-shadow: 0 0 14px #fff, 0 0 26px #ffd8ff; animation: rotang 1.4s linear infinite; }
+.drop.r5 mark { color: #fff; font-size: 17px; text-shadow: 0 0 6px #fff, 0 0 14px #ffd23a, 0 0 26px #ff7af5; animation: hue 1s linear infinite; }
+.drop.r5 .icon { transform: scale(1.55); filter: drop-shadow(0 0 14px #fff) drop-shadow(0 0 24px #ff9af0); }

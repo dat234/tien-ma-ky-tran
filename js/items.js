@@ -15,6 +15,7 @@ const TIERS = [
   { name: 'Hồng Mông', color: '#ff8a3a', lv: 240, mult: 2.15 },
   { name: 'Vĩnh Hằng', color: '#fffbe0', lv: 270, mult: 2.35 },
   { name: 'Hỗn Nguyên', color: '#ff7af5', lv: 300, mult: 2.6 },
+  { name: 'Sáng Thế',   color: '#ffffff', lv: 250, mult: 3.3 },   // chỉ 5 bộ Sáng Thế (siêu hiếm, mặc từ Lv250)
 ];
 /* Phẩm đồ thường: mỗi 30 cấp một mốc (0, 30, … 300). Phẩm 6 (Chí Tôn) chỉ có ở các bộ. */
 const normalTier = lv => { const k = Math.min(10, Math.floor(Math.max(0, lv) / 30)); return k <= 5 ? k : k + 1; };
@@ -129,6 +130,8 @@ const perkText = (id, v) => `${PERKS[id][0]}: ${PERKS[id][1](v)}`;
 const SET = (name, tier, weapon, pal, two, perks, pieces, stat = null) => ({ name, tier, weapon, pal, two, perks, pieces, stat, supreme: tier === 6 });
 /* Bộ Vĩnh Hằng: mặc được từ Lv270 (Thần Giới). */
 const ETERNAL = (name, weapon, pal, two, perks, pieces, stat) => ({ ...SET(name, 10, weapon, pal, two, perks, pieces, stat), supreme: true, eternal: true, lv: 270 });
+/* Bộ Sáng Thế: phẩm cao nhất game (trên cả Hỗn Nguyên), mặc từ Lv250, cực kỳ hiếm. */
+const GENESIS = (name, weapon, pal, two, perks, pieces, stat) => ({ ...SET(name, 12, weapon, pal, two, perks, pieces, stat), supreme: true, genesis: true, lv: 250 });
 const SETS = [
   SET('Tru Tiên Kiếm Trận', 6, 'sword', ['#fff2f2', '#a8102c', '#ff4f6d'], { atkPct: 15 }, { swordrain: 6 }, ['Tru Tiên Kiếm', 'Lục Tiên Bào', 'Hãm Tiên Khố', 'Tuyệt Tiên Giới'], 'atk'),
   SET('Hậu Nghệ Xuyên Nhật', 6, 'bow', ['#fff6c8', '#b36200', '#ffd23a'], { critDmg: 35 }, { sunpierce: 1 }, ['Xạ Nhật Thần Cung', 'Kim Ô Vũ Y', 'Kim Ô Khố', 'Thái Dương Giới'], 'crit'),
@@ -150,6 +153,12 @@ const SETS = [
   ETERNAL('Thái Cực Vô Cực', 'fan', ['#ffffff', '#1a1030', '#e38bff'], { enRegen: 2, critDmg: 30 }, { timewarp: 20, energize: 40 }, ['Thái Cực Âm Dương Phiến', 'Vô Cực Đạo Bào', 'Vô Cực Vân Ngoa', 'Hỗn Nguyên Châu'], 'crit'),
   ETERNAL('Thánh Linh Thiên Sứ', 'bow', ['#fffbe8', '#8a6a3a', '#fff29a'], { critDmg: 45, hpPct: 12 }, { sunpierce: 1, eternity: 20 }, ['Thánh Linh Cung', 'Thiên Sứ Lục Dực Giáp', 'Thiên Sứ Thánh Khố', 'Thánh Linh Giới'], 'crit'),
   ETERNAL('Bàn Cổ Bất Hoại', 'fist', ['#fff4e0', '#4a2a0a', '#ffa84a'], { armorPct: 30, hpPct: 18 }, { thorns: 25, guard: 4, dragonsoul: 12 }, ['Bàn Cổ Quyền Sáo', 'Bàn Cổ Kim Thân', 'Bàn Cổ Hộ Thối', 'Bàn Cổ Thần Ấn'], 'armor'),
+  /* ----- Sáng Thế (Lv250+): 5 bộ siêu hiếm, mạnh hơn mọi thứ ----- */
+  GENESIS('Sáng Thế Thần Hoàng', 'sword', ['#ffffff', '#b08a10', '#fff6b0'], { atkPct: 32, hpPct: 16 }, { eternity: 45, swordrain: 12, dragonsoul: 25 }, ['Sáng Thế Thần Hoàng Kiếm', 'Thần Hoàng Cửu Long Bào', 'Thần Hoàng Ngự Thiên Khố', 'Thần Hoàng Sáng Thế Ấn'], 'atk'),
+  GENESIS('Vạn Giới Tinh Chủ', 'tome', ['#f4f0ff', '#20105a', '#c8b8ff'], { skill: 45, critDmg: 60 }, { starfall: 7, timewarp: 35, energize: 45 }, ['Vạn Giới Tinh Đồ', 'Tinh Chủ Ngân Hà Bào', 'Tinh Chủ Tinh Vân Khố', 'Tinh Chủ Vạn Giới Giới'], 'crit'),
+  GENESIS('Luân Hồi Đế Tôn', 'scythe', ['#fff0f4', '#4a0a2a', '#ff8ac0'], { lifesteal: 10, atkPct: 25 }, { soulreap: 3, wound: 65, bloodwar: 55 }, ['Luân Hồi Diệt Thế Liêm', 'Đế Tôn Lục Đạo Bào', 'Đế Tôn Hoàng Tuyền Khố', 'Đế Tôn Luân Hồi Bàn'], 'atk'),
+  GENESIS('Thái Sơ Bất Diệt', 'fist', ['#fffaf0', '#5a3a0a', '#ffd080'], { armorPct: 42, hpPct: 30 }, { thorns: 35, guard: 5, tidal: 5, block: 30 }, ['Thái Sơ Khai Thiên Quyền', 'Bất Diệt Hỗn Độn Thân', 'Bất Diệt Vạn Kiếp Khố', 'Thái Sơ Bất Diệt Ấn'], 'armor'),
+  GENESIS('Đại Đạo Vô Song', 'bow', ['#f0fff8', '#0a4a3a', '#8affd8'], { critDmg: 60, penPct: 38 }, { sunpierce: 1, sunder: 6, combo: 30 }, ['Đại Đạo Phá Thiên Cung', 'Vô Song Thiên Y', 'Vô Song Lăng Vân Khố', 'Đại Đạo Vô Song Giới'], 'pen'),
 ];
 const setBonusText = s => [
   `2 món: ${Object.entries(s.two).map(([k, v]) => `${STAT_NAMES[k]} +${v}${PERCENT_STATS.has(k) ? '%' : ''}`).join(', ')}`,
@@ -199,7 +208,7 @@ const ITEMS = {};
       const list = SLOT_PERKS[slot];
       ITEMS[id] = { id, slot, tier: set.tier, name: set.pieces[n], bias, pal: set.pal, wtype: slot === 'sword' ? set.weapon : null,
         shape: (i + n) % (slot === 'sword' ? 3 : 5), perk: list[(i + n) % list.length], dropOnly: true, set: i,
-        supreme: !!set.supreme, eternal: !!set.eternal, lv: set.lv };
+        supreme: !!set.supreme, eternal: !!set.eternal, genesis: !!set.genesis, lv: set.lv };
     });
   });
 })();
