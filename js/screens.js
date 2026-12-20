@@ -73,6 +73,49 @@ function placeInTeam(id, slot) {
   } else S.team[slot] = id;
 }
 
+/** Kéo thả tướng ở màn đội hình. Điện thoại: giữ ~0,2s rồi kéo (vuốt nhanh vẫn là cuộn); chuột: nhấn rồi kéo. */
+function teamDrag(root, drop) {
+  let st = null;
+  const pickEl = t => t.closest('.froster .face[data-id], .fslot[data-id]');
+  const target = (x, y) => { const el = document.elementFromPoint(x, y); return el && (el.closest('.fslot[data-i]') || el.closest('.fpick')); };
+  const mark = t => { root.querySelectorAll('.droptgt').forEach(e => e !== t && e.classList.remove('droptgt')); if (t) t.classList.add('droptgt'); };
+  const place = (x, y) => { st.x = x; st.y = y; st.ghost.style.transform = `translate(${x - 40}px,${y - 50}px)`; mark(target(x, y)); };
+  const begin = () => {
+    st.on = true; st.el.classList.add('dragsrc');
+    const g = st.ghost = document.createElement('div');
+    g.className = 'dragghost'; g.innerHTML = `<img src="${heroArt(st.id)}" alt=""><b>${HEROES[st.id].name}</b>`;
+    document.body.appendChild(g); place(st.x, st.y); SFX.notes([440], 40, 0.08);
+    // kéo sát mép trên/dưới thì tự cuộn trang (ô đội hình ở trên, danh sách tướng ở dưới)
+    const s1 = st, edge = Math.min(90, innerHeight * 0.14);
+    const tick = () => { if (st !== s1) return;
+      const v = st.y < edge ? -(edge - st.y) / 6 : st.y > innerHeight - edge ? (st.y - innerHeight + edge) / 6 : 0;
+      if (v) { window.scrollBy(0, v); mark(target(st.x, st.y)); }
+      requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  };
+  const stop = () => { if (!st) return; clearTimeout(st.timer); st.el.classList.remove('dragsrc'); st.ghost && st.ghost.remove(); mark(null); st = null; off(); };
+  const finish = (x, y) => { if (!st) return; const s0 = st, t = s0.on && target(x, y); stop(); if (s0.on) { UI.dragEnd = Date.now(); if (t) drop(s0, t); } };
+  const tmove = e => { if (!st) return; const p = e.touches[0];
+    if (!st.on) { if (Math.hypot(p.clientX - st.x0, p.clientY - st.y0) > 10) stop(); return; }
+    e.preventDefault(); place(p.clientX, p.clientY); };
+  const tend = e => { const p = e.changedTouches[0]; finish(p.clientX, p.clientY); };
+  const mmove = e => { if (!st) return; if (!st.on && Math.hypot(e.clientX - st.x0, e.clientY - st.y0) > 6) begin(); if (st.on) place(e.clientX, e.clientY); };
+  const mup = e => finish(e.clientX, e.clientY);
+  const off = () => { document.removeEventListener('touchmove', tmove); document.removeEventListener('touchend', tend); document.removeEventListener('touchcancel', stop); document.removeEventListener('mousemove', mmove); document.removeEventListener('mouseup', mup); };
+  const start = (e, x, y, touch) => {
+    const el = !e.target.closest('button.x, [data-act="remove"], [data-act="strip"], .fgear') && pickEl(e.target); if (!el) return;
+    stop();
+    st = { el, id: el.dataset.id, from: S.team.indexOf(el.dataset.id), x0: x, y0: y, x, y, on: false };
+    if (touch) { st.timer = setTimeout(() => st && begin(), 220); document.addEventListener('touchmove', tmove, { passive: false }); document.addEventListener('touchend', tend); document.addEventListener('touchcancel', stop); }
+    else { document.addEventListener('mousemove', mmove); document.addEventListener('mouseup', mup); }
+  };
+  root.addEventListener('touchstart', e => start(e, e.touches[0].clientX, e.touches[0].clientY, true), { passive: true });
+  root.addEventListener('mousedown', e => { if (e.button === 0) start(e, e.clientX, e.clientY, false); });
+  root.addEventListener('dragstart', e => e.preventDefault());
+  // vừa thả xong thì bỏ qua cú bấm đi kèm
+  root.addEventListener('click', e => { if (Date.now() - (UI.dragEnd || 0) < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
+
 function formationScreen(back = null, keep = false) {
   const F = UI.formation || (UI.formation = { slot: 0, el: 'all', gear: 'sword', pick: null });
   if (!SLOTS[F.gear]) F.gear = 'sword';
@@ -96,7 +139,7 @@ function formationScreen(back = null, keep = false) {
     if (i >= S.teamMax) return `<div class="fslot locked"><span>🔒</span><small>${unlockAt[i]}</small></div>`;
     if (!id) return `<div class="${cls}" data-act="slot" data-i="${i}"><span>＋</span><small>Chọn tướng bên dưới</small></div>`;
     const h = HEROES[id];
-    return `<div class="${cls} el-${h.el}" data-act="slot" data-i="${i}">
+    return `<div class="${cls} el-${h.el}" data-act="slot" data-i="${i}" data-id="${id}">
       <em>${i ? `Dự trận ${i + 1}` : 'Ra trận đầu'} · phím ${'QWE'[i]}</em>
       <div class="portrait xl"><img src="${heroArt(id)}" alt=""></div><b>${h.name}</b><small>${ELEMENTS[h.el].icon} ${h.title}<br>Lực chiến ${fmt(power(id))}</small>
       ${ascLevel(id) ? `<small class="astars">${'✦'.repeat(ascLevel(id))}</small>` : ''}
@@ -124,7 +167,7 @@ function formationScreen(back = null, keep = false) {
   const info = HEROES[S.team[F.slot]];
   screen(`${topbar('🚩 Đội hình & Trang bị')}
     <div class="formation">
-      <p>Bấm một ô đội hình rồi bấm tướng bên dưới để đặt vào. Đồ của tướng đang chọn thay ngay trong khung Trang bị.</p>
+      <p>Bấm một ô đội hình rồi bấm tướng bên dưới để đặt vào, hoặc <b>giữ và kéo</b> tướng thả vào ô (kéo giữa các ô để đổi chỗ, kéo từ ô xuống danh sách để cho rời đội). Đồ của tướng đang chọn thay ngay trong khung Trang bị.</p>
       <div class="tabs">${back ? '<button class="gold" data-act="back">◂ Quay lại</button>' : ''}${equipButtons()}<button data-act="stripall" title="Tháo toàn bộ đồ của cả đội">✕ Tháo đồ cả đội</button></div>
       <div class="fslots">${[0, 1, 2].map(slot).join('')}</div>
       <div class="fwork">
@@ -169,6 +212,20 @@ function formationScreen(back = null, keep = false) {
       SFX.notes([520, 780], 60, 0.15);
       changed();
     },
+  });
+  teamDrag(app().querySelector('.formation'), (st, t) => {
+    const name = HEROES[st.id].name;
+    if (t.classList.contains('fpick')) {
+      if (st.from < 0) return;
+      if (S.team.length <= 1) return toast('Đội cần ít nhất 1 tướng');
+      S.team.splice(st.from, 1); F.slot = Math.min(F.slot, S.team.length - 1); toast(`${name} đã rời đội`); SFX.notes([660, 440], 60, 0.15); return changed();
+    }
+    const i = +t.dataset.i;
+    if (i >= S.teamMax) return;
+    placeInTeam(st.id, i);
+    F.slot = Math.min(i, S.team.length - 1);
+    SFX.notes([520, 780], 60, 0.15);
+    changed();
   });
 }
 
