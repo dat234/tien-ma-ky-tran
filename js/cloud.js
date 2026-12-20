@@ -94,6 +94,12 @@ async function exportCode(data) {
 }
 async function importCode(code) {
   code = String(code || '').trim().replace(/\s+/g, '');
+  // mã khôi phục ngắn (vd KP7Q4M2X): tải file khôi phục đặt sẵn trên trang
+  if (/^KP[A-Z0-9]{4,12}$/i.test(code)) {
+    const res = await fetch(`khoiphuc/${code.toUpperCase()}.tmkt?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+    if (!res || !res.ok) throw new Error('Không tìm thấy mã khôi phục này');
+    code = (await res.text()).trim().replace(/\s+/g, '');
+  }
   const [tag, body] = code.split(':');
   if (!body || !/^TMKT[01]$/.test(tag)) throw new Error('Mã không đúng');
   let bytes = b64.dec(body);
@@ -125,7 +131,7 @@ function cloudModal(after = () => {}) {
     <hr><h4>Mã chuyển dữ liệu</h4>
     <p class="dim">Không cần mạng: tạo mã ở máy này, dán vào máy kia (ô bên dưới) là có ngay tài khoản.</p>
     ${cur ? '<div class="row"><button data-c="exp">📋 Tạo mã cho tài khoản này</button><button data-c="file">💾 Tải file .tmkt</button></div>' : ''}
-    <textarea id="tcode" rows="4" placeholder="Dán mã TMKT... vào đây"></textarea>
+    <textarea id="tcode" rows="4" placeholder="Dán mã TMKT... hoặc gõ mã khôi phục ngắn (KP...) vào đây"></textarea>
     <div class="row"><button class="gold" data-c="imp">⬇ Nhập mã</button><label class="btnlike">📂 Mở file .tmkt<input id="tfile" type="file" accept=".tmkt,.txt" hidden></label><button data-m="close">Đóng</button></div></div>`, { close: after });
   const close = () => m.remove();
   const acts = {

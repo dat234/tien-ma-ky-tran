@@ -298,7 +298,15 @@ const HIGH_HP = {
 const highHp = (rank, lv) => (lv > 150 && HIGH_HP[rank] ? lerpAt(HIGH_HP[rank], lv) : 1);
 const bigTune = (rank, lv) => (BIG_TUNE[rank] ? lerpAt(BIG_TUNE[rank], lv) : 1);
 const QREF = lv => 1.1 + Math.min(0.6, lv / 300);   // đầu game như cũ, càng cao càng giả định đồ nhiều sao
-function makeEnemy([name, icon, el, rank], lv, boost = 1) {
+/** Tăng sức mạnh quái chung (20/12): máu +25%, công +20%; Lv<10 giữ nguyên cho người mới, tăng dần tới đủ ở Lv30. */
+const FOE_BUFF = { hp: 1.25, atk: 1.2 };
+const foeBuff = (lv, k) => 1 + (FOE_BUFF[k] - 1) * Math.max(0, Math.min(1, (lv - 10) / 20));
+function makeEnemy(spec, lv, boost = 1) {
+  const e = makeEnemyBase(spec, lv, boost);
+  if (e.rank !== 'rival') { e.stats.hp *= foeBuff(lv, 'hp'); e.stats.atk *= foeBuff(lv, 'atk'); }
+  return e;
+}
+function makeEnemyBase([name, icon, el, rank], lv, boost = 1) {
   const r = RANK[rank];
   // quái mạnh tính theo đồ người chơi hay có: từ khi đồ nhiều sao rơi dễ hơn, mốc này cao hơn trước
   const ref = r.upgraded ? refStats(lv, refPlus(lv), QREF(lv)) : refStats(lv, 0, 1 + Math.min(0.12, lv / 1200));
