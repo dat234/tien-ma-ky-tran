@@ -387,11 +387,11 @@ function randomSetPiece(lv, supreme = false) {
   return makeItem(`set_${pick(pool)}_${pick(Object.keys(SLOTS))}`, lv, rollQuality('boss'));
 }
 const SET_ODDS = { normal: 0.008, elite: 0.03, leader: 0.07, boss: 0.18, quest: 0.05, questBoss: 0.35 };
-/** Đồ rơi có thể sẵn +1..+7 (tối đa +7): nguồn càng mạnh càng dễ ra cộng cao. */
-const DROP_MAX_PLUS = 7;
+/** Đồ rơi có thể sẵn +1..+9 (tối đa +9, +8/+9 rất hiếm): nguồn càng mạnh càng dễ ra cộng cao. */
+const DROP_MAX_PLUS = 9;
 const PLUS_ODDS = {
-  normal: [74, 14, 7, 3, 1.2, 0.5, 0.2, 0.1], elite: [55, 21, 11, 6, 3.5, 2, 1, 0.5], leader: [38, 24, 16, 10, 6, 3.5, 1.8, 0.7],
-  boss: [20, 22, 20, 15, 10, 7, 4, 2], quest: [45, 25, 14, 8, 4, 2.2, 1.2, 0.6], questBoss: [10, 18, 22, 19, 13, 9, 6, 3],
+  normal: [73.93, 14, 7, 3, 1.2, 0.5, 0.2, 0.1, 0.05, 0.02], elite: [54.65, 21, 11, 6, 3.5, 2, 1, 0.5, 0.25, 0.1], leader: [37.45, 24, 16, 10, 6, 3.5, 1.8, 0.7, 0.4, 0.15],
+  boss: [18.3, 22, 20, 15, 10, 7, 4, 2, 1.2, 0.5], quest: [44.58, 25, 14, 8, 4, 2.2, 1.2, 0.6, 0.3, 0.12], questBoss: [7.2, 18, 22, 19, 13, 9, 6, 3, 2, 0.8],
 };
 function withPlus(item, source) {
   let r = Math.random() * 100;

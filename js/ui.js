@@ -446,7 +446,7 @@ function shopScreen() {
         <small>Lv ${lv} · ${QUALITY[sq].name}${sq ? ` · ${sq} chỉ số phụ ngẫu nhiên` : ''}<br>${shopStats(d.id, lv, sq)}</small>
         <button class="gold" data-act="buy" data-id="${d.id}">🪙 ${fmt(price)}</button></div>`).join('')}
     </div>
-    <p class="note-c">Cửa hàng bán đồ tới ${SHOP_MAX_STARS} sao. Đồ 3–7 sao, đồ rơi sẵn +1…+7, đồ hiếm và đồ bộ chỉ có khi đánh quái, hạ boss hoặc báo cáo nhiệm vụ.</p>`, {
+    <p class="note-c">Cửa hàng bán đồ tới ${SHOP_MAX_STARS} sao. Đồ 3–7 sao, đồ rơi sẵn +1…+9, đồ hiếm và đồ bộ chỉ có khi đánh quái, hạ boss hoặc báo cáo nhiệm vụ.</p>`, {
     ...NAV,
     sq: d => { UI.shopQ = +d.q; shopScreen(); },
     tier: d => { UI.shopTier = +d.t; shopScreen(); },
