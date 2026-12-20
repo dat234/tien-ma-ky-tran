@@ -6,7 +6,7 @@ function huntMenu() {
   modal(`<h3>🗡 Săn quái · ${AREAS[S.map].name}</h3>
     <p>Săn liên tục: tướng tự đánh, tự nhận thưởng rồi vào trận tiếp. Dừng khi thua, rút lui hoặc bấm ⏹.</p>
     <div class="row"><button data-m="one">Săn 1 trận</button><button class="gold" data-m="loop">🔁 Săn liên tục</button><button data-m="no">Đóng</button></div>`, {
-    one: () => startBattle(wildBattle(S.map, 'Săn quái'), villageScreen),
+    one: () => startBattle(wildBattle(S.map, 'Săn quái', true), villageScreen),
     loop: autoHunt,
   });
 }
@@ -32,7 +32,7 @@ function autoHunt() {
   };
   const next = () => {
     if (run.stop) return finish('Đã dừng');
-    const info = wildBattle(S.map, `Săn liên tục · trận ${run.n + 1}`);
+    const info = wildBattle(S.map, `Săn liên tục · trận ${run.n + 1}`, true);
     info.onResult = (win, fled, b) => {
       if (fled) return finish('Đã rút lui');
       if (!win) return finish('Thua trận — tự dừng');

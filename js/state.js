@@ -351,15 +351,23 @@ function questBattle(area, quest, round = 0) {
     enemies: list.map(f => questFoe(f, quest.lv, power)),
   };
 }
-function wildBattle(areaId, title) {
+/** hunt = săn quái chủ động: hay gặp Tinh Anh hơn, có Thống Lĩnh (12%) và Boss vùng (4%, khi đã hạ boss vùng đó). */
+function wildBattle(areaId, title, hunt = false) {
   const area = AREAS[areaId];
   const lo = area.quests[0].lv, hi = area.quests[area.quests.length - 1].lv;
   const lv = Math.max(lo, Math.min(hi, S.level + randInt(-2, 1)));
+  const make = (foes, t) => ({ title: t || title || 'Quái vật chặn đường!', areaId, lv, quest: null, enemies: foes.map(f => makeEnemy(f, lv)) });
+  if (hunt) {
+    const r = Math.random(), bossDone = !!S.cleared[area.quests[area.quests.length - 1].id];
+    if (bossDone && area.boss && r < 0.04) return make([[...area.boss, 'boss']], `☠ ${area.boss[0]} xuất hiện!`);
+    if (area.mini && r < 0.16) return make([[...area.mini, 'leader']], `⚑ Thống lĩnh ${area.mini[0]}!`);
+  }
   const maxN = maxFoesOf(areaId);
   const n = randInt(1, Math.min(maxN, S.team.length + 1));
   const foes = [];
-  for (let i = 0; i < n; i++) foes.push([...pick(area.mobs), i === 0 && Math.random() < 0.15 ? 'elite' : 'normal']);
-  return { title: title || 'Quái vật chặn đường!', areaId, lv, quest: null, enemies: foes.map(f => makeEnemy(f, lv)) };
+  const eliteOdds = i => hunt ? (i === 0 ? 0.3 : 0.12) : (i === 0 ? 0.15 : 0);
+  for (let i = 0; i < n; i++) foes.push([...pick(area.mobs), Math.random() < eliteOdds(i) ? 'elite' : 'normal']);
+  return make(foes);
 }
 
 /* ----- Phần thưởng ----- */

@@ -4,10 +4,10 @@
 const IDLE = {
   maxSec: 12 * 3600,   // tích tối đa 12 giờ, quá thì ngừng cộng tới khi nhận thưởng
   perHour: 90,         // số trận/giờ khi đội đủ mạnh
-  eff: 0.5,            // tỉ lệ rơi đồ/đá bằng 50% đánh tay
+  eff: 0.85,           // tỉ lệ rơi đồ/đá bằng 85% đánh tay
   goldEff: 0.4,        // vàng bằng 40% đánh tay
   expEff: 0.25,        // EXP bằng 25%: treo máy để gom đồ và tài nguyên, lên cấp chủ yếu vẫn nhờ đánh tay
-  keep: 20,            // giữ 20 món tốt nhất, còn lại tự phân giải thành đá
+  keep: 30,            // giữ 30 món tốt nhất, còn lại tự phân giải thành đá
   tickMs: 30000,
 };
 
@@ -50,18 +50,19 @@ function idleTick(now = Date.now()) {
   }
   return n;
 }
-/** Một trận treo máy: thường 1 quái thường, đôi khi Tinh Anh; tỉ lệ rơi bằng một nửa đánh tay. */
+/** Một trận treo máy: quái thường 68%, Tinh Anh 24%, Thống Lĩnh 7%, Boss 1%; đồ rơi theo đúng loại quái (Thống Lĩnh/Boss ra đồ xịn hơn). */
 function idleKill(acc, lv) {
-  const r = Math.random() < 0.15 ? 'elite' : 'normal', k = RANK_REWARD[r], e = IDLE.eff;
+  const x = Math.random(), r = x < 0.01 ? 'boss' : x < 0.08 ? 'leader' : x < 0.32 ? 'elite' : 'normal', k = RANK_REWARD[r], e = IDLE.eff, big = r !== 'normal';
   acc.kills++;
   acc.gold += killGold(lv) * k * LOOT.gold * IDLE.goldEff;
   acc.exp += killExp(lv) * k * IDLE.expEff;
   if (Math.random() < LOOT.item[r][0] * e) acc.items.push(rollItem(lv, r));
+  if (Math.random() < LOOT.item[r][1] * e) acc.items.push(rollItem(lv, r));
   if (Math.random() < LOOT.stone[r] * curve('stone', lv) * e) { const [lo, hi] = LOOT.stoneN[r]; acc.stones[rollStone(lv, r)] += randInt(lo, hi); }
-  if (Math.random() < (r === 'elite' ? 0.35 : 0.04) * e) acc.souls += r === 'elite' ? randInt(1, 2) : 1;
-  if (Math.random() < (r === 'elite' ? 0.2 : 0.04) * e) acc.tokens += 1;
-  if (Math.random() < (r === 'elite' ? 0.25 : 0.08) * e) acc.potions[pick(['hp', 'hp', 'en', 'atk'])]++;
-  if (Math.random() < (r === 'elite' ? 0.06 : 0.006) * e) acc.chests.bronze = (acc.chests.bronze || 0) + 1;
+  if (Math.random() < (big ? 0.35 : 0.04) * e) acc.souls += big ? randInt(1, r === 'normal' || r === 'elite' ? 2 : 3) : 1;
+  if (Math.random() < (big ? 0.2 : 0.04) * e) acc.tokens += 1;
+  if (Math.random() < (big ? 0.25 : 0.08) * e) acc.potions[pick(['hp', 'hp', 'en', 'atk'])]++;
+  if (Math.random() < (r === 'boss' ? 0.4 : r === 'leader' ? 0.15 : big ? 0.06 : 0.006) * e) acc.chests.bronze = (acc.chests.bronze || 0) + 1;
 }
 
 /** Nhận hết thưởng đã tích. */
@@ -102,7 +103,7 @@ function idleScreen() {
           <button class="gold" data-act="claim" ${a.kills ? '' : 'disabled'}>🎁 Nhận thưởng</button>
           <button data-act="toggle">${d.on ? '⏸ Dừng cày' : '▶ Bắt đầu cày'}</button>
         </div>
-        <p class="dim">Đội tự săn quái liên tục, cả khi bạn tắt game. Vàng bằng 40%, EXP bằng 25%, đồ và đá rơi bằng một nửa so với đánh tay. Tích tối đa 12 giờ thì dừng, nhớ quay lại nhận. Đổi ải sẽ tự nhận thưởng đang có.</p>
+        <p class="dim">Đội tự săn quái liên tục, cả khi bạn tắt game. Vàng bằng 40%, EXP bằng 25%, đồ và đá rơi bằng 85% đánh tay (có cả Thống Lĩnh và Boss nên ra đồ xịn). Tích tối đa 12 giờ thì dừng, nhớ quay lại nhận. Đổi ải sẽ tự nhận thưởng đang có.</p>
       </div>
       <h3>Chọn ải</h3>
       <div class="idleareas">${areas.map(i => `<button class="panel ${i === d.area ? 'on' : ''}" data-act="area" data-i="${i}" style="--ac:${AREAS[i].color}">
