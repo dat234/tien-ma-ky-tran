@@ -375,7 +375,7 @@ button.account { white-space: nowrap; }
 .bag .grid .cell.unseen img { filter: saturate(.55) brightness(.8); }
 .bag .grid .cell small { display: block; max-width: 74px; font-size: 10.5px; text-align: center; line-height: 1.2; }
 /* ----- kết thúc trận và phần thưởng ----- */
-.result { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; overflow-y: auto; text-align: center; background: radial-gradient(circle at 50% 35%, #3a2466f2, #07040ff7 70%); animation: fadein .35s; }
+.result { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; padding: calc(20px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; text-align: center; background: radial-gradient(circle at 50% 35%, #3a2466f2, #07040ff7 70%); animation: fadein .35s; }
 .result h1 { font-size: clamp(34px, 7vw, 64px); margin: 0; letter-spacing: 3px; animation: stamp .55s cubic-bezier(.2, 1.6, .4, 1); position: relative; }
 .result.win h1, .result.reward h1 { color: #ffd778; text-shadow: 0 0 24px #ff9a2b, 0 4px 0 #6b3a00; }
 .result.lose h1 { color: #ff7a86; text-shadow: 0 0 20px #7a0a1c; }
@@ -383,6 +383,11 @@ button.account { white-space: nowrap; }
 .result.lose .rays { display: none; }
 .result > * { position: relative; }
 .result > .rays { position: absolute; }
+/* căn giữa khi ít đồ, nhiều đồ thì bắt đầu từ trên cùng và cuộn được (không bị cắt mất phần trên) */
+.result::before, .result::after { content: ''; flex: 0 0 0; }
+.result::before { margin-top: auto; } .result::after { margin-bottom: auto; }
+.result > * { flex-shrink: 0; }
+.result > .rays { position: fixed; }
 .summary { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 620px; }
 .summary span { display: flex; flex-direction: column; min-width: 150px; padding: 8px 14px; border-radius: 10px; background: #0e0820cc; border: 1px solid #9b7b3f; font-size: 13px; color: #b7a8d8; }
 .summary b { font-size: 22px; color: #fff; }
