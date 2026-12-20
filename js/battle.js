@@ -53,7 +53,7 @@ class Battle {
         for (const [k, v] of Object.entries(PASSIVES[id].mult || {})) stats[k] *= v;
       }
       const perks = stats.perks || {};
-      return { ...u, stats, perks, traits, hp: stats.hp, max: stats.hp, energy: Math.min(100, perks.startEnergy || 0), sunder: 0, woundT: 0, wound: 0, sig: special ? SIGNATURES[info.areaId][u.rank] : null };
+      return { ...u, stats, perks, traits, hp: stats.hp, max: stats.hp, energy: Math.min(EN_MAX, perks.startEnergy || 0), sunder: 0, woundT: 0, wound: 0, sig: special ? SIGNATURES[info.areaId][u.rank] : null };
     };
     this.P = { dots: [], player: true, cur: 0, units: (info.team || S.team).map(id => unit({ ...HEROES[id], level: S.level, stats: heroStats(id) })), buffs: [], shield: 0, empower: 0 };
     // phúc lành và máu còn lại mang từ tầng trước (Vực Sâu)
@@ -62,7 +62,7 @@ class Battle {
       if (b) {
         u.max *= 1 + (b.hp || 0); u.stats.atk *= 1 + (b.atk || 0); u.stats.armor *= 1 + (b.armor || 0);
         u.stats.crit = Math.min(100, u.stats.crit + (b.crit || 0)); u.stats.lifesteal = (u.stats.lifesteal || 0) + (b.lifesteal || 0);
-        u.energy = Math.min(100, u.energy + (b.energy || 0));
+        u.energy = Math.min(EN_MAX, u.energy + (b.energy || 0));
       }
       u.hp = u.max * (info.hpRatio && info.hpRatio[i] != null ? info.hpRatio[i] : 1);
     });
@@ -336,7 +336,7 @@ class Battle {
       FX.text(tx, ty - 40, 'Vĩnh Hằng Bất Diệt!', '#fffbe0', 26); FX.ring(tx, ty, '#fff2a0', 120);
     }
     if (own.soulreap) {
-      attacker.energy = Math.min(100, attacker.energy + own.soulreap);
+      attacker.energy = Math.min(EN_MAX, attacker.energy + own.soulreap);
       if (target.hp <= 0) this.heal(side, attacker, attacker.max * 0.2, true);
     }
     if (target.hp <= 0 && their.undying && !target.revived) {
@@ -367,7 +367,7 @@ class Battle {
     if (!quiet && unit.hp - before >= 1) { const [x, y] = this.pos(side, unit); FX.text(x + 30, y, `+${fmt(unit.hp - before)}`, '#6dff9b', 18); }
   }
   gainEnergy(side, actor, amount) {
-    for (const u of side.units) if (u.hp > 0) u.energy = Math.min(100, u.energy + amount * (u === actor ? 1 : 0.4) * (1 + (u.perks.energize || 0) / 100));
+    for (const u of side.units) if (u.hp > 0) u.energy = Math.min(EN_MAX, u.energy + amount * (u === actor ? 1 : 0.4) * (1 + (u.perks.energize || 0) / 100));
   }
 
   /** Quy đổi các ô vừa ăn thành hiệu ứng. */
@@ -424,8 +424,9 @@ class Battle {
   cast(side, caster, lv) {
     const cost = SKILL_COST[lv - 1];
     if (side.player && this.rule && this.rule.type === 'noskill') return false;
-    if (this.over || caster !== this.active(side) || caster.hp <= 0 || caster.energy < cost) return false;
+    if (this.over || caster !== this.active(side) || caster.hp <= 0 || !this.canUse(caster, lv)) return false;
     caster.energy -= cost;
+    (caster.cd || (caster.cd = [0, 0, 0]))[lv - 1] = SKILL_CD[lv - 1];
     if (side.player) typeof track === 'function' && track('cast');
     caster.castT = 1.2;
     side.ult = 3; side.ultMul = BALANCE.skillBoost[lv - 1];   // đòn của chiêu trong ~3 giây được cộng thêm sát thương
@@ -439,7 +440,7 @@ class Battle {
     if (!side.player) this.aiTimer = 0;
     if (caster.perks.swordrain) this.swordRain(side, caster, caster.perks.swordrain);
     if (caster.perks.starfall) this.swordRain(side, caster, caster.perks.starfall, ['#ffffff', '#fff6c8', '#9aa8ff']);
-    if (caster.perks.timewarp) caster.energy = Math.min(100, caster.energy + SKILL_COST[lv - 1] * Math.min(40, caster.perks.timewarp) / 100);
+    if (caster.perks.timewarp) caster.energy = Math.min(EN_MAX, caster.energy + SKILL_COST[lv - 1] * Math.min(40, caster.perks.timewarp) / 100);
     const cast = { lv };   // đánh dấu mọi ô/liên hoàn thuộc lần tung chiêu này
     side.board.run(async () => {
       if (this.over) return;
@@ -724,9 +725,12 @@ class Battle {
 
   /* ----- Tuyệt kỹ riêng của Thống Lĩnh / Boss ----- */
   sigCost(u) { return u.rank === 'boss' ? 80 : 65; }
+  /** Đủ năng lượng và chiêu đã hồi xong. */
+  canUse(u, lv) { return u.energy >= SKILL_COST[lv - 1] && !(u.cd && u.cd[lv - 1] > 0); }
+  sigReady(u) { return !!u.sig && u.energy >= this.sigCost(u) && !(u.sigCd > 0); }
   castSignature(side, u) {
-    if (this.over || !u.sig || u !== this.active(side) || u.energy < this.sigCost(u)) return false;
-    u.energy -= this.sigCost(u);
+    if (this.over || u !== this.active(side) || !this.sigReady(u)) return false;
+    u.energy -= this.sigCost(u); u.sigCd = SIG_CD;
     u.castT = 1.4;
     FX.banner(`${u.name}: ${u.sig.name}`, '#ff3d55');
     FX.flash('#ff1030', 0.9); SFX.skill();
@@ -783,7 +787,8 @@ class Battle {
   }
 
   /* ----- AI ----- */
-  maxSkill(u) { return { normal: 1, elite: 2, leader: 2, boss: 3, rival: 3 }[u.rank] || 3; }
+  /** Số chiêu quái được dùng: thường 0, Tinh Anh 1, Thống Lĩnh 2 (+ tuyệt kỹ riêng), Boss 3 (+ tuyệt kỹ riêng). */
+  maxSkill(u) { return { normal: 0, elite: 1, leader: 2, boss: 3, rival: 3 }[u.rank] ?? 3; }
 
   /** Ước lượng sát thương một chiêu gây lên mục tiêu, để biết khi nào kết liễu được. */
   estimate(side, u, lv) {
@@ -799,8 +804,8 @@ class Battle {
    * Trả về 1/2/3, 'sig' hoặc 0 (chưa tung).
    */
   chooseSkill(side, u, iq, max) {
-    const can = lv => lv <= max && u.energy >= SKILL_COST[lv - 1];
-    const sigReady = u.sig && u.energy >= this.sigCost(u);
+    const can = lv => lv <= max && this.canUse(u, lv);
+    const sigReady = this.sigReady(u);
     if (iq === 0) return can(1) ? 1 : 0;
     const t = this.targetOf(side), hp = u.hp / u.max, foeHp = t.hp / t.max;
     // 1. kết liễu bằng chiêu rẻ nhất đủ sức
@@ -809,10 +814,12 @@ class Battle {
     const ai = KIT_AI[kitOf(u)];
     if (ai.panic && can(ai.panic) && hp < 0.4) return ai.panic;
     if (ai.save && can(ai.save) && !(side.shield && kitOf(u) === 'thunder') && (hp < 0.5 || (kitOf(u) === 'thunder' && iq >= 2 && t.energy >= 90 && hp < 0.85))) return ai.save;
+    // Boss đọc trận: đối thủ sắp tung đại chiêu (≥100 năng lượng) thì dựng phòng thủ trước
+    if (iq >= 3 && !side.player && ai.save && can(ai.save) && t.energy >= SKILL_COST[2] && hp < 0.8 && !side.shield) return ai.save;
     // 3. tuyệt kỹ riêng
     if (sigReady) {
       const heals = u.sig.fx.some(f => f[0] === 'heal' || f[0] === 'leech');
-      if (!heals || hp < 0.85 || u.energy >= 100) return 'sig';
+      if (!heals || hp < 0.85 || u.energy >= EN_MAX) return 'sig';
     }
     // 4. đại chiêu khi đầy năng lượng
     if (can(3)) return 3;
@@ -820,10 +827,16 @@ class Battle {
     const boost = ai.buff && can(ai.buff) && !side.empower && !this.buff(side, 'crit') && !this.buff(side, 'atk');
     if (boost && (max < 3 || foeHp < 0.5)) return ai.buff;
     // 6. đang để dành cho đại chiêu / tuyệt kỹ thì chưa tiêu vặt
-    const saving = (max >= 3 && hp > 0.35) || (u.sig && hp > 0.5);
+    //    (đại chiêu / tuyệt kỹ đang hồi thì không cần để dành)
+    const ultCooling = max >= 3 && u.cd && u.cd[2] > 0, sigCooling = u.sigCd > 0;
+    const saving = (max >= 3 && hp > 0.35 && !ultCooling) || (u.sig && hp > 0.5 && !sigCooling);
     if (saving && u.energy < 100) return 0;
     if (boost) return ai.buff;
-    if (can(1) && (u.energy >= 60 || iq < 3 || foeHp < 0.25)) return 1;
+    // 7. chiêu 2: dùng khi dư năng lượng (vẫn giữ phần cho đại chiêu nếu nó sắp hồi xong) hoặc đối thủ yếu
+    const keep = max >= 3 && !ultCooling ? 35 : 0;
+    if (can(2) && (u.energy >= SKILL_COST[1] + keep || foeHp < 0.3)) return 2;
+    // 8. chiêu 1: chiêu rẻ, dùng khi không còn gì tốt hơn
+    if (can(1) && (u.energy >= 60 || iq < 3 || foeHp < 0.25 || (max < 2 && u.energy >= SKILL_COST[0]))) return 1;
     return 0;
   }
 
@@ -832,7 +845,7 @@ class Battle {
     const hp = u.hp / u.max, t = this.targetOf(side);
     const sword = t.hp / t.max < 0.25 ? 4 : 2.8;
     const heart = hp > 0.95 ? 0.2 : hp < 0.3 ? 4.5 : hp < 0.6 ? 2.8 : 1.2;
-    const energy = u.energy >= 99 ? 0.2 : u.energy >= 60 ? 1.8 : 2.4;
+    const energy = u.energy >= EN_MAX - 1 ? 0.2 : u.energy >= 60 ? 1.8 : 2.4;
     const loot = side.player ? 0.7 : 0.15;
     return [sword, heart, energy, loot, loot];
   }
@@ -859,7 +872,7 @@ class Battle {
    */
   comboStep() {
     const P = this.P, units = P.units, hero = this.active(P), alive = u => u && u.hp > 0;
-    const idx = u => units.indexOf(u), ultReady = u => alive(u) && u.energy >= SKILL_COST[2];
+    const idx = u => units.indexOf(u), ultReady = u => alive(u) && this.canUse(u, 3);
     const c = this.combo;
     if (c) {
       const carrier = units[c.ult];
@@ -881,7 +894,7 @@ class Battle {
     const supOpt = u => {
       for (const lv of [2, 1]) {
         const sp = supportOf(kitOf(u), lv);
-        if (sp && u.energy >= SKILL_COST[lv - 1] && sp.dur >= 6) return { lv, ...sp };
+        if (sp && this.canUse(u, lv) && sp.dur >= 6) return { lv, ...sp };
       }
       return null;
     };
@@ -910,10 +923,10 @@ class Battle {
       if (i >= 0) this.swapTo(i);
     }
     const board = this.P.board, hero = this.active(this.P), mode = S.autoSkill || 0;
-    const skill = mode ? (hero.energy >= SKILL_COST[mode - 1] ? mode : 0) : this.chooseSkill(this.P, hero, 3, 3);
+    const skill = mode ? (this.canUse(hero, mode) ? mode : 0) : this.chooseSkill(this.P, hero, 3, 3);
     if (skill && this.cast(this.P, hero, skill)) return;
     // auto của người chơi: luôn ưu tiên ghép 5 ô thẳng hàng để tạo ô đa sắc, rồi tới ô nổ / ô xóa hàng
-    const moves = board.findMoves(this.weightsFor(this.P, hero), 3, { r: 200, x: 30, h: 15 });
+    const moves = board.findMoves(this.weightsFor(this.P, hero), 3, { r: 200, x: 30, h: 15, c: 260 });   // c: ghép kết hợp ô đặc biệt (đa sắc + nổ/xóa hàng) luôn ưu tiên nhất
     if (moves.length) board.run(() => board.play(moves[0]));
   }
 
@@ -931,7 +944,9 @@ class Battle {
         if (u.hp <= 0) continue;
         if (u.woundT > 0) u.woundT -= dt;
         this.heal(side, u, (u.stats.regen + this.healBase(side, u) * (regen + (u.perks.vitality || 0) / 100)) * dt, true);
-        u.energy = Math.min(100, u.energy + u.stats.enRegen * dt);
+        u.energy = Math.min(EN_MAX, u.energy + u.stats.enRegen * dt);
+        if (u.cd) for (let i = 0; i < 3; i++) if (u.cd[i] > 0) u.cd[i] = Math.max(0, u.cd[i] - dt);
+        if (u.sigCd > 0) u.sigCd = Math.max(0, u.sigCd - dt);
         if (u.perks.tidal && u === this.active(side)) {   // Hải Triều: mỗi 5 giây khiên 1 đòn và hồi máu
           u.tideT = (u.tideT || 0) + dt;
           if (u.tideT >= 5) { u.tideT = 0; side.shield = Math.max(side.shield, 1); this.heal(side, u, u.max * u.perks.tidal / 100, true); }
@@ -1002,7 +1017,7 @@ class Battle {
         el.classList.toggle('waiting', u !== sel && u.hp > 0);
         el.querySelector('.hp i').style.width = `${u.hp / u.max * 100}%`;
         el.querySelector('.hp span').textContent = `${fmt(Math.ceil(u.hp))} / ${fmt(u.max)}`;
-        el.querySelector('.en i').style.width = `${u.energy}%`;
+        el.querySelector('.en i').style.width = `${u.energy / EN_MAX * 100}%`;
         el.querySelector('.en span').textContent = `☯ ${Math.floor(u.energy)}`;
         el.classList.toggle('shielded', side.shield > 0 && u.hp > 0);
       });
@@ -1024,11 +1039,17 @@ class Battle {
       box.dataset.hero = hero.id;
       box.innerHTML = SKILLS[kitOf(hero)].map((s, i) => `
         <button class="skill el-${hero.el}" data-lv="${i + 1}" title="${(skillDesc(s).replace(/<[^>]+>/g, '') + '\n' + skillStats(s, i + 1, hero.stats, hero.level).join('\n')).replace(/"/g, '&quot;')}">
-          <kbd>${i + 1}</kbd>${ico(kitOf(hero) + (i + 1), 'skill-ico')}<b>${s.name}</b><em>☯ ${SKILL_COST[i]}</em><small>${skillDesc(s)}</small>
+          <kbd>${i + 1}</kbd>${ico(kitOf(hero) + (i + 1), 'skill-ico')}<b>${s.name}</b><em>☯ ${SKILL_COST[i]} · ⏱${SKILL_CD[i]}s</em><small>${skillDesc(s)}</small><span class="cdt"></span>
         </button>`).join('');
     }
     const sealed = this.rule && this.rule.type === 'noskill';
-    [...box.children].forEach((b, i) => { b.classList.toggle('ready', !sealed && hero.energy >= SKILL_COST[i]); b.classList.toggle('sealed', !!sealed); });
+    [...box.children].forEach((b, i) => {
+      const cd = (hero.cd && hero.cd[i]) || 0, t = b.querySelector('.cdt');
+      b.classList.toggle('ready', !sealed && this.canUse(hero, i + 1)); b.classList.toggle('sealed', !!sealed); b.classList.toggle('cooling', cd > 0);
+      const txt = cd > 0 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) + 's' : '';
+      if (t && t.textContent !== txt) t.textContent = txt;
+      b.style.setProperty('--cdp', cd > 0 ? `${cd / SKILL_CD[i] * 100}%` : '0%');
+    });
     this.root.querySelector('#goal').textContent = this.goalText();
     this.root.querySelector('#lootG').textContent = fmt(this.loot.gold);
     this.root.querySelector('#lootE').textContent = fmt(this.loot.exp);

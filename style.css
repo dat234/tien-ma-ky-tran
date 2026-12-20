@@ -937,3 +937,8 @@ em.own.n1 { background: #ffd24a; } em.own.n2 { background: #6fd0ff; } em.own.n3 
 .dragsrc { opacity: .35; }
 .fslot.droptgt { border-color: #7cff9a !important; box-shadow: 0 0 22px #7cff9aaa !important; transform: scale(1.04); }
 .fpick.droptgt { outline: 2px dashed #ff8a8a; outline-offset: -4px; }
+/* thời gian hồi chiêu: lớp tối phủ từ dưới lên + số giây */
+.skill { overflow: hidden; }
+.skill.cooling::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--cdp, 0%); background: #05020cb8; pointer-events: none; z-index: 1; }
+.skill .cdt { position: absolute; inset: 0; display: none; place-items: center; z-index: 2; font: 900 20px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 0 6px #000, 0 2px 0 #000; pointer-events: none; }
+.skill.cooling .cdt { display: grid; }

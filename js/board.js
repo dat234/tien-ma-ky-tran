@@ -333,6 +333,10 @@ class Board {
   findMoves(weights = [1, 1, 1, 1, 1], deep = 0, bonus = null) {
     const moves = [];
     const worth = t => weights[t];
+    // giá trị một vùng sẽ bị quét (ô tim đỏ tính gấp 3, ô đặc biệt bị cuốn theo cộng thêm vì nổ dây chuyền)
+    const cellVal = (i, j) => { const x = this.cells[i][j]; return worth(x.t) * (x.red ? 3 : 1) + (x.s ? 4 : 0); };
+    const zone = f => { let v = 0; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (f(i, j)) v += cellVal(i, j); return v; };
+    const zoneOf = set => { let v = 0; set.forEach(k => { v += cellVal(Math.floor(k / N), k % N); }); return v; };
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
       const t = this.cells[r][c];
       if (['h', 'v', 'x'].includes(t.s)) {
@@ -351,11 +355,26 @@ class Board {
         const a = [r, c], b = [r2, c2];
         if (t.s === 'r' || u.s === 'r') {
           const o = t.s === 'r' ? u : t;
-          let n = 0;
-          for (const row of this.cells) for (const x of row) if (x.t === o.t) n++;
-          moves.push({ a, b, score: (t.s === 'r' && u.s === 'r' ? 100 : n * (o.s ? 2.5 : 1.2)) * worth(o.t) });
+          if (t.s === 'r' && u.s === 'r') { moves.push({ a, b, score: zone(() => true) + 60 + (bonus && bonus.c || 0) }); continue; }
+          if (o.s) {
+            // đa sắc + ô nổ/xóa hàng: mọi ô cùng màu thành ô đặc biệt rồi cùng kích hoạt → dọn gần cả bàn
+            const hit = new Set();
+            for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (this.cells[i][j].t === o.t) {
+              if (o.s === 'x') { for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) if (inside(i + di, j + dj)) hit.add(key(i + di, j + dj)); }
+              else for (let k = 0; k < N; k++) hit.add(Math.random() < 0.5 ? key(i, k) : key(k, j));
+            }
+            moves.push({ a, b, score: zoneOf(hit) * 1.15 + 45 + (bonus && bonus.c || 0) });
+          } else {
+            let n = 0;
+            for (const row of this.cells) for (const x of row) if (x.t === o.t) n++;
+            moves.push({ a, b, score: n * 1.2 * worth(o.t) });
+          }
         } else if (t.s && u.s) {
-          moves.push({ a, b, score: 45 });
+          // hai ô đặc biệt ghép nhau: nổ+nổ = vùng 5x5, có ô nổ = chữ thập dày 3, xóa hàng+xóa hàng = chữ thập
+          const both = t.s === 'x' && u.s === 'x', wide = t.s === 'x' || u.s === 'x' ? 1 : 0;
+          const v = both ? zone((i, j) => Math.abs(i - r2) <= 2 && Math.abs(j - c2) <= 2)
+            : zone((i, j) => Math.abs(i - r2) <= wide || Math.abs(j - c2) <= wide);
+          moves.push({ a, b, score: v * 1.1 + 25 + (bonus && bonus.c || 0) * 0.4 });
         } else if (t.t !== u.t) {
           this.swapCells(a, b);
           let score = 0;

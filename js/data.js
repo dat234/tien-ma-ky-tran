@@ -8,6 +8,10 @@ const ELEMENTS = {
 };
 
 const SKILL_COST = [35, 65, 100];
+/** Năng lượng tối đa và thời gian hồi chiêu (giây) cho chiêu 1/2/3; tuyệt kỹ Thống Lĩnh/Boss hồi SIG_CD giây. */
+const EN_MAX = 200;
+const SKILL_CD = [4, 8, 14];
+const SIG_CD = 10;
 
 const SKILLS = {
   fire: [
