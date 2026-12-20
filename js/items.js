@@ -184,7 +184,7 @@ const ITEMS = {};
           // từ Lv40, đồ không bán ngoài shop đều có nội tại
           const list = SLOT_PERKS[slot];
           const perk = tier >= 2 && li > 0 ? list[(li * 3 + n + tier + Math.floor(seed * 2)) % list.length] : null;
-          ITEMS[id] = { id, slot, tier, name, bias, pal, wtype, shape: slot === 'sword' ? li % 3 : (li * 2 + n) % 5, perk, dropOnly: li > 0, set: null };
+          ITEMS[id] = { id, slot, tier, name, bias, pal, wtype, shape: slot === 'sword' ? li % 3 : (li * 2 + n) % 5, perk, dropOnly: li > 0, set: null, line, fam: `${tier}_${li}` };
         }
         // thêm chủng loại: 3 loại vũ khí mới, 2 kiểu giáp/quần/nhẫn mới (luôn chỉ rơi, có nội tại từ Bảo Phẩm)
         const extra = slot === 'sword' ? NEW_KINDS : SLOT_NOUNS2[slot];
@@ -195,7 +195,7 @@ const ITEMS = {};
           const list = SLOT_PERKS[slot];
           const perk = tier >= 2 ? list[(li * 2 + n * 3 + tier + 1) % list.length] : null;
           ITEMS[id] = { id, slot, tier, name: `${line} ${slot === 'sword' ? WEAPONS[noun].name : noun}`, bias, pal, wtype,
-            shape: slot === 'sword' ? (li + n) % 3 : (li * 3 + n + 1) % 5, perk, dropOnly: true, set: null };
+            shape: slot === 'sword' ? (li + n) % 3 : (li * 3 + n + 1) % 5, perk, dropOnly: true, set: null, line, fam: `${tier}_${li}` };
         });
       });
     });

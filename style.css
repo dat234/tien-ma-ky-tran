@@ -912,3 +912,6 @@ em.own.n1 { background: #ffd24a; } em.own.n2 { background: #6fd0ff; } em.own.n3 
   #hdet > * { order: 5; } #hdet > .icon, #hdet > h3, #hdet > small, #hdet > .dx { order: 1; } #hdet > .row { order: 2; }
   #hdet > .icon { width: 54px; height: 54px; }
 }
+.grid h5.ghead .gslots { margin-left: 6px; white-space: nowrap; }
+.grid h5.ghead .gslots b { display: inline-block; margin-right: 3px; padding: 0 5px; border-radius: 6px; font-size: 10px; font-weight: 600; color: #8f84a8; border: 1px solid #ffffff22; }
+.grid h5.ghead .gslots b.on { color: #140a22; background: #7cff9a; border-color: #7cff9a; }

@@ -22,17 +22,28 @@ function ownerTag(uid) {
   return `<em class="own ${k >= 0 ? 'n' + (k + 1) : 'out'}" title="Đang mặc: ${HEROES[o].name}">${k >= 0 ? k + 1 : HEROES[o].name[0]}</em>`;
 }
 /** Nhóm trang bị để xếp cho gọn: theo bộ → thuộc tính đặc biệt, hoặc theo phẩm. */
-const itemGroup = (it, mode) => { const d = ITEMS[it.id]; return mode === 'tier' ? 't' + d.tier : d.set !== null ? 's' + d.set : d.perk ? 'p' + d.perk : 'z'; };
+// mode: 'set' = đồ bộ rồi thuộc tính · 'fam' = theo bộ (đồ bộ + họ đồ thường, đủ 4 ô trong một mục) · 'perk' = thuộc tính · 'tier' = phẩm
+const itemGroup = (it, mode) => { const d = ITEMS[it.id]; return mode === 'tier' ? 't' + d.tier : mode === 'perk' ? (d.perk ? 'p' + d.perk : 'z') : d.set !== null ? 's' + d.set : mode === 'fam' && d.fam ? 'f' + d.fam : d.perk ? 'p' + d.perk : 'z'; };
+const FAM_ITEM = {}; for (const d of Object.values(ITEMS)) if (d.fam && !FAM_ITEM[d.fam]) FAM_ITEM[d.fam] = d;
+const SLOT_ORDER = Object.keys(SLOTS);
 const groupName = g => g[0] === 's' ? `<span style="color:${SETS[+g.slice(1)].pal[2]}">✦ Bộ ${SETS[+g.slice(1)].name}</span>`
   : g[0] === 'p' ? `❖ ${PERKS[g.slice(1)][0]} <small>${PERKS[g.slice(1)][1]('x')}</small>`
-  : g[0] === 't' ? `<span style="color:${TIERS[+g.slice(1)].color}">◆ ${TIERS[+g.slice(1)].name}</span>` : '· Không có thuộc tính đặc biệt';
+  : g[0] === 't' ? `<span style="color:${TIERS[+g.slice(1)].color}">◆ ${TIERS[+g.slice(1)].name}</span>`
+  : g[0] === 'f' ? (d => `<span style="color:${TIERS[d.tier].color}">◈ Bộ ${d.line}</span> <small>${TIERS[d.tier].name}</small>`)(FAM_ITEM[g.slice(1)]) : '· Không có thuộc tính đặc biệt';
 /** Danh sách ô có tiêu đề nhóm xen giữa (mode 'none' thì không chia nhóm). Giữ nguyên thứ tự trong mỗi nhóm. */
 function groupedCells(list, cell, mode = 'set') {
   if (mode === 'none') return list.map(cell);
   const groups = new Map();
   for (const it of list) { const g = itemGroup(it, mode); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(it); }
-  const rank = g => g[0] === 's' ? 3000 + SETS[+g.slice(1)].tier * 10 : g[0] === 't' ? +g.slice(1) : g[0] === 'p' ? 1000 + groups.get(g).length : 0;
-  return [...groups.keys()].sort((a, b) => rank(b) - rank(a)).flatMap(g => [`<h5 class="ghead">${groupName(g)} <small>(${groups.get(g).length})</small></h5>`, ...groups.get(g).map(cell)]);
+  const rank = g => g[0] === 's' ? 3000 + SETS[+g.slice(1)].tier * 10 : g[0] === 'f' ? 2000 + FAM_ITEM[g.slice(1)].tier * 10 + Math.min(9, groups.get(g).length) / 10 : g[0] === 't' ? +g.slice(1) : g[0] === 'p' ? 1000 + groups.get(g).length : 0;
+  // theo bộ: trong mỗi bộ xếp vũ khí → giáp → quần → nhẫn, ghi bộ đang có đủ những ô nào
+  const bySlot = (a, b) => SLOT_ORDER.indexOf(ITEMS[a.id].slot) - SLOT_ORDER.indexOf(ITEMS[b.id].slot);
+  const slotsHave = arr => { const h = new Set(arr.map(i => ITEMS[i.id].slot)); return ` <small class="gslots">${SLOT_ORDER.map(k => `<b class="${h.has(k) ? 'on' : ''}">${SLOTS[k].name}</b>`).join('')}</small>`; };
+  return [...groups.keys()].sort((a, b) => rank(b) - rank(a)).flatMap(g => {
+    const arr = groups.get(g), whole = mode === 'fam' && (g[0] === 's' || g[0] === 'f');
+    if (whole) arr.sort((a, b) => bySlot(a, b) || 0);
+    return [`<h5 class="ghead">${groupName(g)} <small>(${arr.length})</small>${whole ? slotsHave(arr) : ''}</h5>`, ...arr.map(cell)];
+  });
 }
 /** Các thuộc tính đặc biệt có trong danh sách đồ (để lọc). */
 const perksIn = list => [...new Set(list.map(i => ITEMS[i.id].perk).filter(Boolean))];
@@ -298,7 +309,7 @@ function bagScreen() {
   if (!list.some(i => i.uid === UI.selItem)) UI.selItem = list[0] ? list[0].uid : null;
   const cur = () => UI.selItem && getItem(UI.selItem);
   const cell = i => `<div class="cell ${!UI.multi && i.uid === UI.selItem ? 'sel' : ''} ${UI.multi && msel.has(i.uid) ? 'pick' : ''}" data-act="item" data-u="${i.uid}">${itemIcon(i)}${ownerTag(i.uid)}${lock[i.uid] ? '<i class="lk">🔒</i>' : ''}${sortBy === 'power' && gain[i.uid] > 0.5 && !ownerOf(i.uid) ? '<i class="up">▲</i>' : ''}${UI.multi ? '<i class="ck">✔</i>' : ''}</div>`;
-  const entries = groupedCells(list, cell, grp);
+  const entries = groupedCells(list, cell, grp === 'set' && UI.filter === 'all' ? 'fam' : grp);
   // kho đông: vẽ trước phần nhìn thấy, phần còn lại thêm dần từng đợt (màn hiện ra ngay, không khựng)
   const first = keep ? entries.length : 90, token = UI.bagToken = (UI.bagToken || 0) + 1;
   const opt = (pairs, val) => pairs.map(([v, n]) => `<option value="${v}" ${String(val) === String(v) ? 'selected' : ''}>${n}</option>`).join('');
@@ -307,7 +318,7 @@ function bagScreen() {
     <div class="tabs">${equipButtons()}<button data-act="bulk">🧹 Dọn kho nhanh</button><button class="${UI.multi ? 'on' : ''}" data-act="multi">☑ Chọn nhiều</button><span></span>${[['all', 'Tất cả'], ...Object.entries(SLOTS).map(([k, v]) => [k, v.name])].map(([k, n]) => `<button class="${UI.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${n}</button>`).join('')}</div>
     <div class="bagbar">
       <span class="bagcount">🎒 ${list.length}/${S.inv.length} món</span>
-      <select data-c="bgroup">${opt([['set', 'Nhóm: Bộ & thuộc tính'], ['tier', 'Nhóm: Phẩm'], ['none', 'Không nhóm']], grp)}</select>
+      <select data-c="bgroup">${opt([['set', UI.filter === 'all' ? 'Nhóm: Theo bộ (đủ 4 món)' : 'Nhóm: Bộ & thuộc tính'], ['perk', 'Nhóm: Thuộc tính'], ['tier', 'Nhóm: Phẩm'], ['none', 'Không nhóm']], grp)}</select>
       <select data-c="bperk">${opt([['all', 'Mọi thuộc tính'], ...perks.map(k => [k, '❖ ' + PERKS[k][0]])], pf)}</select>
       <select data-c="btier">${opt([['all', 'Mọi phẩm'], ['free', 'Chưa mặc'], ['set', '✦ Đồ bộ'], ['lock', '🔒 Đã khóa'], ...tiersHave.map(t => [t, TIERS[t].name])], tf)}</select>
       <select data-c="bsort">${opt([['lv', 'Xếp: Cấp'], ['tier', 'Xếp: Phẩm'], ['power', `Xếp: Lực chiến cho ${HEROES[UI.hero].name}`], ['new', 'Xếp: Mới nhặt']], sortBy)}</select>
