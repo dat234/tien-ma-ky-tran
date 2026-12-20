@@ -210,7 +210,8 @@ const FX = {
     this.add({ type: 'flash', color, dur });
   },
   banner(str, color) { this.items = this.items.filter(it => it.type !== 'banner'); this.add({ type: 'banner', str, color, dur: 1.0 }); },
-  quake(v = 10) { this.shake = Math.max(this.shake, v); },
+  // đã bỏ rung lắc màn hình (dịch cả trang mỗi khung gây giật/lag trên điện thoại)
+  quake() {},
   update(dt) {
     const g = this.g;
     g.clearRect(0, 0, this.cv.width, this.cv.height);
