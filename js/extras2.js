@@ -85,7 +85,8 @@ function bulkModal(after) {
     <p><b>${list.length}</b> món phù hợp.</p>
     <div class="row"><button class="gold" data-c="sell" ${list.length ? '' : 'disabled'}>Bán hết · 🪙 ${fmt(gold)}</button>
       <button data-c="salv" ${list.length ? '' : 'disabled'}>Phân giải thành đá · ${stoneText(st)}</button>
-      <button data-m="close">Đóng</button></div></div>`, { close: after });
+      <button data-m="close">Đóng</button></div>
+    <p class="dim">Muốn tự chọn từng món? <button data-c="pick">☑ Chọn nhiều trong kho</button></p></div>`, { close: after });
   m.addEventListener('click', e => {
     const b = e.target.closest('[data-c]'); if (!b) return;
     const k = b.dataset.c;
@@ -95,7 +96,8 @@ function bulkModal(after) {
       if (k === 'sell') { S.gold += gold; toast(`Đã bán ${list.length} món · +🪙 ${fmt(gold)}`); }
       else { st.forEach((n, i) => { S.stones[i] += n; }); toast(`Đã phân giải ${list.length} món thành đá`); }
       SFX.notes([520, 660, 880], 60, 0.15); save(); m.remove(); after();
-    } else { UI.bulk = k; m.remove(); bulkModal(after); }
+    } else if (k === 'pick') { m.remove(); UI.multi = true; UI.msel = new Set(); bagScreen(); }
+    else { UI.bulk = k; m.remove(); bulkModal(after); }
   });
 }
 

@@ -871,3 +871,39 @@ p.rounds { font-weight: 900; margin: 6px 0 0; }
   .crumb { max-width: calc(100% - 70px); font-size: 11px; }
 }
 .mapwrap canvas.mapfx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ===== Trang bị: dễ phân biệt hơn ===== */
+.icon b.lv { position: absolute; left: -5px; bottom: -6px; z-index: 2; font: 800 10.5px/1 system-ui, sans-serif; padding: 2px 4px; border-radius: 6px; background: var(--tc); color: #140a22; box-shadow: 0 0 0 1.5px #000a; }
+.icon.t12 b.lv, .icon.t10 b.lv { background: linear-gradient(90deg, #ffd23a, #ff7af5); }
+.icon.set:not(.supreme) { background: radial-gradient(circle, color-mix(in srgb, var(--sc) 45%, #120a24), #120a24 75%) padding-box, conic-gradient(from var(--ang), var(--sc), #fff, var(--sc), var(--tc), var(--sc)) border-box; box-shadow: 0 0 14px var(--sc); }
+.icon.supreme:not(.t12) { background: radial-gradient(circle, color-mix(in srgb, var(--tc) 50%, #120a24), #120a24 75%) padding-box, conic-gradient(from var(--ang), #ff4f6d, #ffd23a, #4fff9a, #4fd0ff, #a45bff, #ff4f6d) border-box; }
+.icon.t7, .icon.t8, .icon.t9, .icon.t11 { border-width: 3px; box-shadow: 0 0 12px var(--tc), inset 0 0 14px color-mix(in srgb, var(--tc) 55%, transparent); }
+.icon.t10:not(.set) { border: 3px double var(--tc); box-shadow: 0 0 14px #fff8, inset 0 0 14px #fff6; }
+em.own { position: absolute; left: -5px; top: -6px; z-index: 3; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; font: 900 12px/1 system-ui, sans-serif; font-style: normal; color: #140a22; background: #ddd; border: 2px solid #140a22; box-shadow: 0 0 6px #000; }
+em.own.n1 { background: #ffd24a; } em.own.n2 { background: #6fd0ff; } em.own.n3 { background: #7cff9a; } em.own.out { background: #b9b0cc; }
+.grid h5.ghead { flex: 0 0 100%; margin: 6px 0 -4px; padding-bottom: 3px; font-size: 12.5px; color: var(--gold); border-bottom: 1px solid #ffffff1f; text-align: left; }
+.grid h5.ghead:first-child { margin-top: 0; }
+.grid h5.ghead small { font-weight: 400; font-size: 11px; }
+.pchips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 2px; }
+.pchips button { padding: 3px 8px; font-size: 11.5px; border-radius: 12px; }
+.pchips button small { opacity: .75; font-size: 10px; }
+.bag .cell.pick { border-color: #6dff9b; background: #6dff9b22; }
+.bag .cell i.ck { position: absolute; right: 2px; top: 2px; z-index: 3; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 4px; font-style: normal; font-size: 12px; background: #000a; color: transparent; border: 1.5px solid #fff8; }
+.bag .cell.pick i.ck { background: #3ecf6a; color: #fff; border-color: #fff; }
+.mbar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; margin: 6px 0; border-radius: 12px; background: #1a0f33f2; border: 1px solid #6dff9b88; box-shadow: 0 4px 14px #0008; }
+.mbar button { padding: 5px 10px; font-size: 12.5px; }
+.mbar small { font-size: 11px; }
+.equip .detail { position: relative; }
+.equip .detail .dx { display: none; }
+.equip .detail .row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.equip .grid { max-height: 260px; }
+@media (max-width: 660px) {
+  #hdet { display: none; }
+  #hdet.open { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-height: 62vh; overflow-y: auto; padding: 14px 12px calc(12px + env(safe-area-inset-bottom)); background: #170d2ef7; border-top: 2px solid var(--gold); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px #000c; animation: pop .2s; }
+  #hdet .dx { display: block; position: absolute; right: 10px; top: 10px; padding: 2px 9px; }
+  .equip .grid { max-height: 46vh; }
+  #hdet ul { list-style: none; padding: 0; margin: 4px 0; }
+  #hdet .row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  #hdet > * { order: 5; } #hdet > .icon, #hdet > h3, #hdet > small, #hdet > .dx { order: 1; } #hdet > .row { order: 2; }
+  #hdet > .icon { width: 54px; height: 54px; }
+}

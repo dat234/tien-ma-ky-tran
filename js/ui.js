@@ -6,13 +6,57 @@ const UI = { hero: null, filter: 'all', shopTier: 0, selItem: null };
 
 const statValue = (k, v) => (k === 'enRegen' ? v.toFixed(2) : Math.abs(v) < 20 && PERCENT_STATS.has(k) ? v.toFixed(1) : fmt(v)) + (PERCENT_STATS.has(k) ? '%' : '');
 const statLine = (k, v) => `${STAT_NAMES[k]} <b>+${statValue(k, v)}</b>`;
-/** it: món đồ ({id, plus, q}) hoặc id. Viền theo phẩm trang bị, chấm sao theo phẩm chất. */
+/** it: món đồ ({id, plus, q, lv}) hoặc id. Viền theo phẩm trang bị (đồ bộ theo màu bộ), chấm sao theo phẩm chất, góc dưới trái ghi cấp. */
 function itemIcon(it) {
-  const { id, plus = 0, q = 0 } = typeof it === 'string' ? { id: it } : it;
-  const d = ITEMS[id], t = TIERS[d.tier];
+  const obj = typeof it === 'string' ? { id: it } : it, { id, plus = 0, q = 0 } = obj;
+  const d = ITEMS[id], t = TIERS[d.tier], sc = d.set !== null ? SETS[d.set].pal[2] : t.color;
   const glow = plus >= 10 ? 'up4' : plus >= 7 ? 'up3' : plus >= 4 ? 'up2' : plus ? 'up1' : '';
-  return `<div class="icon t${d.tier} ${d.set !== null ? 'set' : ''} ${d.tier >= 6 ? 'supreme' : ''} ${glow}" style="--tc:${t.color};--qc:${QUALITY[q].color}">
-    <img src="${itemArt(id)}" alt="${d.name}">${q ? `<u>${q > 4 ? q + '★' : '★'.repeat(q)}</u>` : ''}${plus >= 7 || d.tier >= 6 ? '<s></s>' : ''}${plus ? `<i>+${plus}</i>` : ''}</div>`;
+  return `<div class="icon t${d.tier} ${d.set !== null ? 'set' : ''} ${d.tier >= 6 ? 'supreme' : ''} ${glow}" style="--tc:${t.color};--qc:${QUALITY[q].color};--sc:${sc}">
+    <img src="${itemArt(id)}" alt="${d.name}">${q ? `<u>${q > 4 ? q + '★' : '★'.repeat(q)}</u>` : ''}${plus >= 7 || d.tier >= 6 ? '<s></s>' : ''}${plus ? `<i>+${plus}</i>` : ''}${obj.lv ? `<b class="lv">${obj.lv}</b>` : ''}</div>`;
+}
+/** Huy hiệu ai đang mặc: số 1-2-3 theo thứ tự trong đội; tướng ngoài đội ghi chữ đầu tên. */
+function ownerTag(uid) {
+  const o = ownerOf(uid);
+  if (!o) return '';
+  const k = S.team.indexOf(o);
+  return `<em class="own ${k >= 0 ? 'n' + (k + 1) : 'out'}" title="Đang mặc: ${HEROES[o].name}">${k >= 0 ? k + 1 : HEROES[o].name[0]}</em>`;
+}
+/** Nhóm trang bị để xếp cho gọn: theo bộ → thuộc tính đặc biệt, hoặc theo phẩm. */
+const itemGroup = (it, mode) => { const d = ITEMS[it.id]; return mode === 'tier' ? 't' + d.tier : d.set !== null ? 's' + d.set : d.perk ? 'p' + d.perk : 'z'; };
+const groupName = g => g[0] === 's' ? `<span style="color:${SETS[+g.slice(1)].pal[2]}">✦ Bộ ${SETS[+g.slice(1)].name}</span>`
+  : g[0] === 'p' ? `❖ ${PERKS[g.slice(1)][0]} <small>${PERKS[g.slice(1)][1]('x')}</small>`
+  : g[0] === 't' ? `<span style="color:${TIERS[+g.slice(1)].color}">◆ ${TIERS[+g.slice(1)].name}</span>` : '· Không có thuộc tính đặc biệt';
+/** Danh sách ô có tiêu đề nhóm xen giữa (mode 'none' thì không chia nhóm). Giữ nguyên thứ tự trong mỗi nhóm. */
+function groupedCells(list, cell, mode = 'set') {
+  if (mode === 'none') return list.map(cell);
+  const groups = new Map();
+  for (const it of list) { const g = itemGroup(it, mode); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(it); }
+  const rank = g => g[0] === 's' ? 3000 + SETS[+g.slice(1)].tier * 10 : g[0] === 't' ? +g.slice(1) : g[0] === 'p' ? 1000 + groups.get(g).length : 0;
+  return [...groups.keys()].sort((a, b) => rank(b) - rank(a)).flatMap(g => [`<h5 class="ghead">${groupName(g)} <small>(${groups.get(g).length})</small></h5>`, ...groups.get(g).map(cell)]);
+}
+/** Các thuộc tính đặc biệt có trong danh sách đồ (để lọc). */
+const perksIn = list => [...new Set(list.map(i => ITEMS[i.id].perk).filter(Boolean))];
+/** Nâng cấp một món: trừ đá + vàng, hiệu ứng tại biểu tượng. Trả về true nếu nâng được. */
+function upgradeItem(it, iconEl) {
+  const c = upgradeCost(it);
+  if (it.plus >= BALANCE.maxPlus) { toast('Đã tối đa'); return false; }
+  if (S.stones[c.stone] < c.count || S.gold < c.gold) { toast(`Không đủ ${STONES[c.stone].name} hoặc vàng`); return false; }
+  S.stones[c.stone] -= c.count; S.gold -= c.gold; it.plus++; typeof track === 'function' && track('upgrade'); save(); SFX.upgrade(it.plus);
+  setTimeout(() => {
+    const el = iconEl && iconEl(); if (!el) return;
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    FX.burst(x, y, TIERS[ITEMS[it.id].tier].color, 30 + it.plus * 12, 240 + it.plus * 20, 4);
+    for (let i = 0; i <= Math.floor(it.plus / 3); i++) setTimeout(() => FX.ring(x, y, it.plus >= 7 ? RAINBOW[(i * 2) % 7] : '#fff2a0', 80 + i * 45), i * 120);
+    if (it.plus >= 4) { FX.flash(it.plus >= 10 ? '#ffd23a' : '#9fd8ff', 0.4 + it.plus * 0.06); FX.quake(it.plus); }
+    if (it.plus >= 7) FX.banner(`${ITEMS[it.id].name} đạt +${it.plus}!`, it.plus >= 10 ? '#ffd23a' : '#e08bff');
+  }, 0);
+  return true;
+}
+/** Nút nâng cấp gọn: ghi rõ đá và vàng cần. */
+function upButton(it, act = 'up') {
+  if (it.plus >= BALANCE.maxPlus) return `<button disabled>Đã tối đa +${BALANCE.maxPlus}</button>`;
+  const c = upgradeCost(it), ok = S.stones[c.stone] >= c.count && S.gold >= c.gold;
+  return `<button class="${ok ? 'gold' : ''}" data-act="${act}">⚒ Nâng +${it.plus + 1} · <span style="color:${ok ? '' : STONES[c.stone].color}">◆${c.count} ${STONES[c.stone].name}</span> (có ${fmt(S.stones[c.stone])}) · 🪙${fmt(c.gold)}</button>`;
 }
 const itemTitle = it => `<span style="color:${QUALITY[it.q].color}">${ITEMS[it.id].name}</span>`;
 const stoneList = stones => stones.map((n, i) => (n ? `<span title="${STONES[i].name}" style="color:${STONES[i].color}">◆ ${fmt(n)}</span>` : '')).join('');
@@ -226,7 +270,7 @@ function bagDetail() {
       ${own ? `<p>Đang trang bị: ${HEROES[own].name}</p>` : ''}
       <div class="col">
         <button class="gold" data-act="equip">${own === UI.hero ? 'Tháo ra' : `Trang bị cho ${HEROES[UI.hero].name}`}</button>
-        <button data-act="up" ${maxed ? 'disabled' : ''}>${maxed ? `Đã tối đa +${BALANCE.maxPlus}` : `⚒ Nâng +${it.plus + 1}: <span style="color:${STONES[cost.stone].color}">◆ ${cost.count} ${STONES[cost.stone].name}</span> (có ${S.stones[cost.stone]}) · 🪙${fmt(cost.gold)}`}</button>
+        ${upButton(it)}
         <button data-act="lock">${lock[it.uid] ? '🔓 Mở khóa' : '🔒 Khóa (không bán/dọn nhầm)'}</button>
         ${own || lock[it.uid] ? '' : `<button data-act="sell">Bán (🪙${fmt(sellPrice(it))})</button><button data-act="salv">⚗ Phân giải · ${stoneText(salvageOf(it))}</button>`}
       </div>`;
@@ -237,7 +281,8 @@ function bagScreen() {
   if (!S.heroes.includes(UI.hero)) UI.hero = S.heroes[0];
   // vẽ lại kho (sau khi mặc/bán/nâng): giữ nguyên chỗ đang cuộn
   const oldGrid = app().querySelector('.bag .grid'), keep = oldGrid && { g: oldGrid.scrollTop, y: window.scrollY };
-  const lock = S.lock || (S.lock = {}), sortBy = UI.bagSort || 'lv', tf = UI.bagTier || 'all';
+  const lock = S.lock || (S.lock = {}), sortBy = UI.bagSort || 'lv', tf = UI.bagTier || 'all', grp = UI.bagGroup || 'set', pf = UI.bagPerk || 'all';
+  const msel = UI.msel || (UI.msel = new Set());
   const gain = {};
   if (sortBy === 'power') {
     const base = power(UI.hero), worn = S.equip[UI.hero] || {};
@@ -246,37 +291,49 @@ function bagScreen() {
   const SORTS = { lv: (a, b) => b.lv - a.lv || b.q - a.q || b.plus - a.plus, tier: (a, b) => ITEMS[b.id].tier - ITEMS[a.id].tier || b.q - a.q || b.lv - a.lv,
     power: (a, b) => gain[b.uid] - gain[a.uid], new: (a, b) => b.uid - a.uid };
   const all = S.inv.filter(i => UI.filter === 'all' || ITEMS[i.id].slot === UI.filter);
-  const list = all.filter(i => tf === 'all' || (tf === 'set' ? ITEMS[i.id].set !== null : tf === 'free' ? !ownerOf(i.uid) : tf === 'lock' ? lock[i.uid] : ITEMS[i.id].tier === +tf))
-    .sort(SORTS[sortBy]);
+  const perks = perksIn(all);
+  const list = all.filter(i => (tf === 'all' || (tf === 'set' ? ITEMS[i.id].set !== null : tf === 'free' ? !ownerOf(i.uid) : tf === 'lock' ? lock[i.uid] : ITEMS[i.id].tier === +tf))
+    && (pf === 'all' || ITEMS[i.id].perk === pf)).sort(SORTS[sortBy]);
   const tiersHave = [...new Set(all.map(i => ITEMS[i.id].tier))].sort((a, b) => a - b);
   if (!list.some(i => i.uid === UI.selItem)) UI.selItem = list[0] ? list[0].uid : null;
   const cur = () => UI.selItem && getItem(UI.selItem);
-  const cell = i => `<div class="cell ${i.uid === UI.selItem ? 'sel' : ''}" data-act="item" data-u="${i.uid}">${itemIcon(i)}${ownerOf(i.uid) ? `<em>${HEROES[ownerOf(i.uid)].icon}</em>` : ''}${lock[i.uid] ? '<i class="lk">🔒</i>' : ''}${sortBy === 'power' && gain[i.uid] > 0.5 && !ownerOf(i.uid) ? '<i class="up">▲</i>' : ''}</div>`;
+  const cell = i => `<div class="cell ${!UI.multi && i.uid === UI.selItem ? 'sel' : ''} ${UI.multi && msel.has(i.uid) ? 'pick' : ''}" data-act="item" data-u="${i.uid}">${itemIcon(i)}${ownerTag(i.uid)}${lock[i.uid] ? '<i class="lk">🔒</i>' : ''}${sortBy === 'power' && gain[i.uid] > 0.5 && !ownerOf(i.uid) ? '<i class="up">▲</i>' : ''}${UI.multi ? '<i class="ck">✔</i>' : ''}</div>`;
+  const entries = groupedCells(list, cell, grp);
   // kho đông: vẽ trước phần nhìn thấy, phần còn lại thêm dần từng đợt (màn hiện ra ngay, không khựng)
-  const first = keep ? list.length : 80, token = UI.bagToken = (UI.bagToken || 0) + 1;
+  const first = keep ? entries.length : 90, token = UI.bagToken = (UI.bagToken || 0) + 1;
+  const opt = (pairs, val) => pairs.map(([v, n]) => `<option value="${v}" ${String(val) === String(v) ? 'selected' : ''}>${n}</option>`).join('');
   screen(`${topbar('🎒 Trang bị')}
     ${heroStrip(UI.hero, 'hero')}
-    <div class="tabs">${equipButtons()}<button data-act="bulk">🧹 Dọn kho nhanh</button><span></span>${[['all', 'Tất cả'], ...Object.entries(SLOTS).map(([k, v]) => [k, v.name])].map(([k, n]) => `<button class="${UI.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${n}</button>`).join('')}</div>
+    <div class="tabs">${equipButtons()}<button data-act="bulk">🧹 Dọn kho nhanh</button><button class="${UI.multi ? 'on' : ''}" data-act="multi">☑ Chọn nhiều</button><span></span>${[['all', 'Tất cả'], ...Object.entries(SLOTS).map(([k, v]) => [k, v.name])].map(([k, n]) => `<button class="${UI.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${n}</button>`).join('')}</div>
     <div class="bagbar">
       <span class="bagcount">🎒 ${list.length}/${S.inv.length} món</span>
-      <select data-c="btier">${[['all', 'Mọi phẩm'], ['free', 'Chưa mặc'], ['set', '✦ Đồ bộ'], ['lock', '🔒 Đã khóa'], ...tiersHave.map(t => [t, TIERS[t].name])].map(([v, n]) => `<option value="${v}" ${String(tf) === String(v) ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      <select data-c="bsort">${[['lv', 'Xếp: Cấp'], ['tier', 'Xếp: Phẩm'], ['power', `Xếp: Lực chiến cho ${HEROES[UI.hero].name}`], ['new', 'Xếp: Mới nhặt']].map(([v, n]) => `<option value="${v}" ${sortBy === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <select data-c="bgroup">${opt([['set', 'Nhóm: Bộ & thuộc tính'], ['tier', 'Nhóm: Phẩm'], ['none', 'Không nhóm']], grp)}</select>
+      <select data-c="bperk">${opt([['all', 'Mọi thuộc tính'], ...perks.map(k => [k, '❖ ' + PERKS[k][0]])], pf)}</select>
+      <select data-c="btier">${opt([['all', 'Mọi phẩm'], ['free', 'Chưa mặc'], ['set', '✦ Đồ bộ'], ['lock', '🔒 Đã khóa'], ...tiersHave.map(t => [t, TIERS[t].name])], tf)}</select>
+      <select data-c="bsort">${opt([['lv', 'Xếp: Cấp'], ['tier', 'Xếp: Phẩm'], ['power', `Xếp: Lực chiến cho ${HEROES[UI.hero].name}`], ['new', 'Xếp: Mới nhặt']], sortBy)}</select>
     </div>
+    ${UI.multi ? '<div class="mbar" id="mbar"></div>' : ''}
     <div class="bag">
-      <div class="panel grid">${list.slice(0, first).map(cell).join('')}</div>
-      <div class="panel detail">${bagDetail()}</div>
+      <div class="panel grid">${entries.slice(0, first).join('')}</div>
+      <div class="panel detail">${UI.multi ? '<p>Bấm các món để chọn/bỏ chọn, rồi dùng thanh phía trên để bán, phân giải hoặc khóa hàng loạt.</p>' : bagDetail()}</div>
     </div>`, {
     ...NAV,
     hero: d => { UI.hero = d.id; bagScreen(); },
     bulk: () => bulkModal(bagScreen),
-    filter: d => { UI.filter = d.f; bagScreen(); },
+    multi: () => { UI.multi = !UI.multi; msel.clear(); bagScreen(); },
+    filter: d => { UI.filter = d.f; UI.bagPerk = 'all'; bagScreen(); },
     ...equipActions(bagScreen),
     item: (d, el) => {
+      if (UI.multi) { const u = +d.u; msel.has(u) ? msel.delete(u) : msel.add(u); el.classList.toggle('pick', msel.has(u)); return updMbar(); }
       UI.selItem = +d.u;
       app().querySelectorAll('.bag .cell.sel').forEach(c => c.classList.remove('sel'));
       el.classList.add('sel');
       app().querySelector('.bag .detail').innerHTML = bagDetail();
     },
+    mall: () => { list.forEach(i => msel.add(i.uid)); app().querySelectorAll('.bag .cell').forEach(c => c.classList.add('pick')); updMbar(); },
+    mnone: () => { msel.clear(); app().querySelectorAll('.bag .cell.pick').forEach(c => c.classList.remove('pick')); updMbar(); },
+    mlock: () => { const its = [...msel].map(getItem).filter(Boolean), allLocked = its.every(i => lock[i.uid]); its.forEach(i => { if (allLocked) delete lock[i.uid]; else lock[i.uid] = 1; }); save(); toast(allLocked ? `Đã mở khóa ${its.length} món` : `Đã khóa ${its.length} món`); bagScreen(); },
+    msell: () => massAct('sell'), msalv: () => massAct('salv'),
     lock: () => { const it = cur(); if (lock[it.uid]) delete lock[it.uid]; else lock[it.uid] = 1; save(); bagScreen(); },
     equip: () => {
       const it = cur();
@@ -285,18 +342,7 @@ function bagScreen() {
       if (S.autoEquip !== false) { S.autoEquip = false; toast('Đã tắt "Tự mặc đồ mới" để giữ lựa chọn của bạn'); }
       save(); bagScreen();
     },
-    up: () => {
-      const it = cur();
-      const c = upgradeCost(it);
-      if (S.stones[c.stone] < c.count || S.gold < c.gold) return toast(`Không đủ ${STONES[c.stone].name} hoặc vàng`);
-      S.stones[c.stone] -= c.count; S.gold -= c.gold; it.plus++; typeof track === 'function' && track('upgrade'); if (S.autoEquip !== false) autoEquip(); save(); SFX.upgrade(it.plus); bagScreen();
-      const r = document.querySelector('.detail .icon').getBoundingClientRect();
-      const x = r.left + r.width / 2, y = r.top + r.height / 2;
-      FX.burst(x, y, TIERS[ITEMS[it.id].tier].color, 30 + it.plus * 12, 240 + it.plus * 20, 4);
-      for (let i = 0; i <= Math.floor(it.plus / 3); i++) setTimeout(() => FX.ring(x, y, it.plus >= 7 ? RAINBOW[(i * 2) % 7] : '#fff2a0', 80 + i * 45), i * 120);
-      if (it.plus >= 4) { FX.flash(it.plus >= 10 ? '#ffd23a' : '#9fd8ff', 0.4 + it.plus * 0.06); FX.quake(it.plus); }
-      if (it.plus >= 7) FX.banner(`${ITEMS[it.id].name} đạt +${it.plus}!`, it.plus >= 10 ? '#ffd23a' : '#e08bff');
-    },
+    up: () => { const it = cur(); if (upgradeItem(it, () => document.querySelector('.bag .detail .icon'))) { if (S.autoEquip !== false) autoEquip(); bagScreen(); } },
     salv: () => {
       const it = cur();
       const go = () => { salvageOf(it).forEach((n, i) => { S.stones[i] += n; }); S.inv = S.inv.filter(x => x !== it); toast(`Phân giải ${ITEMS[it.id].name}: ${stoneText(salvageOf(it))}`); SFX.notes([660, 520], 60, 0.12); save(); bagScreen(); };
@@ -310,13 +356,42 @@ function bagScreen() {
       else go();
     },
   });
+  /** Thanh chọn nhiều: đếm số món, tổng vàng/đá nhận được. Đồ đang mặc và đồ khóa không bán/phân giải. */
+  function updMbar() {
+    const el = document.getElementById('mbar'); if (!el) return;
+    const its = [...msel].map(getItem).filter(Boolean), ok = its.filter(i => !ownerOf(i.uid) && !lock[i.uid]);
+    const gold = ok.reduce((a, i) => a + sellPrice(i), 0), st = ok.reduce((a, i) => salvageOf(i).map((n, k) => a[k] + n), [0, 0, 0, 0]);
+    el.innerHTML = `<b>Đã chọn ${its.length}</b>${its.length > ok.length ? `<small>(${its.length - ok.length} món đang mặc/khóa sẽ bỏ qua)</small>` : ''}
+      <button data-act="mall">Chọn hết ${list.length}</button><button data-act="mnone" ${its.length ? '' : 'disabled'}>Bỏ chọn</button>
+      <button data-act="mlock" ${its.length ? '' : 'disabled'}>🔒 Khóa/Mở</button>
+      <button class="gold" data-act="msell" ${ok.length ? '' : 'disabled'}>Bán · 🪙${fmt(gold)}</button>
+      <button data-act="msalv" ${ok.length ? '' : 'disabled'}>⚗ Phân giải · ${stoneText(st) || '—'}</button>`;
+  }
+  function massAct(kind) {
+    const ok = [...msel].map(getItem).filter(i => i && !ownerOf(i.uid) && !lock[i.uid]);
+    if (!ok.length) return;
+    const gold = ok.reduce((a, i) => a + sellPrice(i), 0), st = ok.reduce((a, i) => salvageOf(i).map((n, k) => a[k] + n), [0, 0, 0, 0]);
+    const rare = ok.filter(i => ITEMS[i.id].set !== null || ITEMS[i.id].tier >= 6 || i.q >= 5 || i.plus >= 5).length;
+    modal(`<h3>${kind === 'sell' ? 'Bán' : 'Phân giải'} ${ok.length} món?</h3><p>Nhận ${kind === 'sell' ? `🪙 ${fmt(gold)}` : stoneText(st)}.${rare ? ` <b style="color:#ff8a8a">Có ${rare} món quý (đồ bộ, Chí Tôn trở lên, 5★+ hoặc +5).</b>` : ''} Không lấy lại được.</p>
+      <div class="row"><button data-m="no">Thôi</button><button class="gold" data-m="yes">${kind === 'sell' ? 'Bán hết' : 'Phân giải hết'}</button></div>`, {
+      yes: () => {
+        const gone = new Set(ok.map(i => i.uid));
+        S.inv = S.inv.filter(i => !gone.has(i.uid));
+        if (kind === 'sell') S.gold += gold; else st.forEach((n, k) => { S.stones[k] += n; });
+        msel.clear(); SFX.notes([520, 660, 880], 60, 0.15); save(); toast(`Đã ${kind === 'sell' ? 'bán' : 'phân giải'} ${ok.length} món`); bagScreen();
+      },
+    });
+  }
+  updMbar();
   if (keep) { app().querySelector('.bag .grid').scrollTop = keep.g; window.scrollTo(0, keep.y); }
-  for (let at = first, k = 1; at < list.length; at += 80, k++) {
-    const part = list.slice(at, at + 80);
-    setTimeout(() => { const g = UI.bagToken === token && app().querySelector('.bag .grid'); if (g) g.insertAdjacentHTML('beforeend', part.map(cell).join('')); }, k * 30);
+  for (let at = first, k = 1; at < entries.length; at += 90, k++) {
+    const part = entries.slice(at, at + 90);
+    setTimeout(() => { const g = UI.bagToken === token && app().querySelector('.bag .grid'); if (g) g.insertAdjacentHTML('beforeend', part.join('')); }, k * 30);
   }
   app().querySelector('[data-c="btier"]').onchange = e => { UI.bagTier = e.target.value; UI.selItem = null; bagScreen(); };
   app().querySelector('[data-c="bsort"]').onchange = e => { UI.bagSort = e.target.value; bagScreen(); };
+  app().querySelector('[data-c="bgroup"]').onchange = e => { UI.bagGroup = e.target.value; bagScreen(); };
+  app().querySelector('[data-c="bperk"]').onchange = e => { UI.bagPerk = e.target.value; UI.selItem = null; bagScreen(); };
 }
 
 /* ----- Cửa hàng: bán đồ tới 2 sao và đá cấp thấp ----- */

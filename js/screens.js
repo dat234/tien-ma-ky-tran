@@ -115,7 +115,7 @@ function formationScreen(back = null, keep = false) {
       <p class="ghint">Bấm món đồ để <b>mặc ngay</b> cho <b>${HEROES[hid].name}</b>, bấm lại món đang mặc để tháo. Số xanh/đỏ là lực chiến thay đổi.</p>
       <div class="ggrid">${list.map(({ x, ok, d }) => { const own = ownerOf(x.uid), on = own === hid, p = pct(d);
         return `<div class="cell ${on ? 'on' : ''} ${pick && pick.uid === x.uid ? 'sel' : ''} ${ok ? '' : 'low'}" data-act="wear" data-u="${x.uid}" title="${ITEMS[x.id].name} Lv${x.lv}${own ? ' · đang ở ' + HEROES[own].name : ''}">
-          ${itemIcon(x)}${own ? `<em>${on ? '✔' : HEROES[own].icon}</em>` : ''}${on ? '' : `<mark class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${ok ? (Math.abs(p) < 0.05 ? '=' : (d > 0 ? '▲' : '▼') + Math.abs(p).toFixed(Math.abs(p) < 10 ? 1 : 0) + '%') : 'Lv' + itemReq(x)}</mark>`}</div>`; }).join('') || `<p>Chưa có ${SLOTS[F.gear].name.toLowerCase()} nào.</p>`}</div>
+          ${itemIcon(x)}${on ? '<em>✔</em>' : ownerTag(x.uid)}${on ? '' : `<mark class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${ok ? (Math.abs(p) < 0.05 ? '=' : (d > 0 ? '▲' : '▼') + Math.abs(p).toFixed(Math.abs(p) < 10 ? 1 : 0) + '%') : 'Lv' + itemReq(x)}</mark>`}</div>`; }).join('') || `<p>Chưa có ${SLOTS[F.gear].name.toLowerCase()} nào.</p>`}</div>
       ${pick ? `<div class="detail gdetail">${itemDetail(pick, cur)}<div class="row">
         ${ownerOf(pick.uid) === hid ? '<button data-act="offpick">✕ Tháo ra</button>' : `<button class="gold" data-act="wear" data-u="${pick.uid}">Mặc vào</button>`}
         <button data-act="forge" data-u="${pick.uid}">⚒ Nâng cấp / Bán</button></div></div>` : ''}`;
@@ -176,64 +176,132 @@ function formationScreen(back = null, keep = false) {
 function heroScreen() {
   if (!S.heroes.includes(UI.hero)) UI.hero = S.heroes[0];
   if (!SLOTS[UI.slot]) UI.slot = 'sword';
-  const h = HEROES[UI.hero], st = heroStats(UI.hero), eq = S.equip[UI.hero] || {}, worn = wornBy(UI.hero);
-  const current = eq[UI.slot] && getItem(eq[UI.slot]);
-  const list = S.inv.filter(i => ITEMS[i.id].slot === UI.slot)
-    .sort((a, b) => (S.level >= itemReq(b)) - (S.level >= itemReq(a)) || b.lv - a.lv || b.q - a.q || b.plus - a.plus);
-  const pickIt = list.find(i => i.uid === UI.pick) || current || list[0];
-  const slotBtn = slot => {
-    const it = eq[slot] && getItem(eq[slot]);
-    return `<div class="eslot ${slot} ${UI.slot === slot ? 'sel' : ''}" data-act="slot" data-slot="${slot}">
-      ${it ? itemIcon(it) : `<div class="icon empty"><img src="${itemArt(slot + '_0_0')}" alt=""></div>`}${it ? `<button class="x" data-act="off" data-k="${slot}" title="Tháo nhanh">✕</button>` : ''}<small>${it ? itemTitle(it) : SLOTS[slot].name + ' (trống)'}</small></div>`;
-  };
-  const sets = Object.entries(setCounts(worn)).filter(([, n]) => n >= 2);
   screen(`${topbar('🧘 Tướng & Trang bị')}
     ${heroStrip(UI.hero, 'sel')}
-    <div class="tabs"><button class="gold" data-act="formation">🚩 Đổi đội hình</button>${equipButtons()}${worn.length ? '<button data-act="strip">✕ Tháo hết đồ</button>' : ''}<button data-act="codex">📖 Sổ trang bị</button></div>
+    <div class="tabs" id="htabs">${heroTabs()}</div>
     <div class="equip">
-      <div class="panel doll el-${h.el}">
-        ${Object.keys(SLOTS).map(slotBtn).join('')}
-        <img class="body" src="${heroFull(UI.hero, worn)}" alt="${h.name}">
-        <p class="cp">${h.name} · Lực chiến <b>${fmt(power(UI.hero))}</b></p>
-        ${ascendHTML(UI.hero)}
-      </div>
-      <div class="panel">
-        <b>Kho ${SLOTS[UI.slot].name.toLowerCase()}</b> <small>(${list.length} món)</small>
-        <div class="grid">${list.map(i => `<div class="cell ${pickIt && i.uid === pickIt.uid ? 'sel' : ''} ${S.level < itemReq(i) ? 'low' : ''}" data-act="item" data-u="${i.uid}">${itemIcon(i)}${ownerOf(i.uid) ? `<em>${HEROES[ownerOf(i.uid)].icon}</em>` : ''}</div>`).join('') || '<p>Chưa có món nào.</p>'}</div>
-        ${pickIt ? `<div class="detail">${itemDetail(pickIt, current)}
-          <div class="row"><button class="gold" data-act="equip">${eq[UI.slot] === pickIt.uid ? 'Tháo ra' : 'Mặc vào'}</button><button data-act="forge">⚒ Nâng cấp / Bán</button></div></div>` : ''}
-      </div>
-      <div class="panel">
-        <div class="stats">${['hp', 'atk', 'armor', 'pen', 'crit', 'critDmg', 'regen', 'enRegen', 'lifesteal', 'dodge', 'reduce', 'skill', 'goldPct', 'expPct'].map(k => `<div><span>${STAT_NAMES[k]}</span><b>${statValue(k, st[k])}</b></div>`).join('')}</div>
-        ${Object.entries(st.perks).map(([id, v]) => `<p class="perk">❖ ${perkText(id, +v.toFixed(1))}</p>`).join('')}
-        ${sets.map(([k, n]) => `<div class="setbonus"><b>✦ ${SETS[k].name} ${n}/4</b><br>${setBonusText(SETS[k]).map((line, i) => `<span class="${n >= (i ? 4 : 2) ? '' : 'off'}">${line}</span>`).join('<br>')}</div>`).join('')}
-        <ol class="sk">${SKILLS[h.kit].map((s, i) => `<li>${ico(h.kit + (i + 1), 'skill-ico')}<b>${s.name}</b> (☯${SKILL_COST[i]}) — ${skillDesc(s)}${skillStatsHTML(s, i + 1, st, S.level)}</li>`).join('')}</ol>
-      </div>
-    </div>`, {
+      <div class="panel doll el-${HEROES[UI.hero].el}" id="hdoll"></div>
+      <div class="panel" id="hinv"></div>
+      <div class="panel" id="hstats"></div>
+    </div>`, heroActions());
+  heroRefresh('doll', 'inv', 'stats');
+}
+const heroTabs = () => `<button class="gold" data-act="formation">🚩 Đổi đội hình</button>${equipButtons()}${wornBy(UI.hero).length ? '<button data-act="strip">✕ Tháo hết đồ</button>' : ''}<button data-act="codex">📖 Sổ trang bị</button>`;
+/** Danh sách đồ của ô đang chọn, theo bộ lọc thuộc tính. */
+function heroList() {
+  const all = S.inv.filter(i => ITEMS[i.id].slot === UI.slot);
+  const pf = UI.hperk && UI.hperk !== 'all' && all.some(i => ITEMS[i.id].perk === UI.hperk) ? UI.hperk : 'all';
+  const list = all.filter(i => pf === 'all' || ITEMS[i.id].perk === pf)
+    .sort((a, b) => (S.level >= itemReq(b)) - (S.level >= itemReq(a)) || b.lv - a.lv || b.q - a.q || b.plus - a.plus);
+  return { all, list, pf };
+}
+const heroPick = list => { const eq = S.equip[UI.hero] || {}; return getItem(UI.pick) && ITEMS[getItem(UI.pick).id].slot === UI.slot ? getItem(UI.pick) : (eq[UI.slot] && getItem(eq[UI.slot])) || list[0]; };
+/** Vẽ lại riêng từng khối của màn tướng (không vẽ lại cả màn, không mất chỗ đang cuộn). */
+function heroRefresh(...parts) {
+  const h = HEROES[UI.hero], eq = S.equip[UI.hero] || {}, worn = wornBy(UI.hero);
+  if (parts.includes('doll')) {
+    const el = document.getElementById('hdoll'); if (!el) return;
+    const slotBtn = slot => {
+      const it = eq[slot] && getItem(eq[slot]);
+      return `<div class="eslot ${slot} ${UI.slot === slot ? 'sel' : ''}" data-act="slot" data-slot="${slot}">
+        ${it ? itemIcon(it) : `<div class="icon empty"><img src="${itemArt(slot + '_0_0')}" alt=""></div>`}${it ? `<button class="x" data-act="off" data-k="${slot}" title="Tháo nhanh">✕</button>` : ''}<small>${it ? itemTitle(it) : SLOTS[slot].name + ' (trống)'}</small></div>`;
+    };
+    el.innerHTML = `${Object.keys(SLOTS).map(slotBtn).join('')}
+      <img class="body" src="${heroFull(UI.hero, worn)}" alt="${h.name}">
+      <p class="cp">${h.name} · Lực chiến <b>${fmt(power(UI.hero))}</b></p>
+      ${ascendHTML(UI.hero)}`;
+  }
+  if (parts.includes('inv')) {
+    const el = document.getElementById('hinv'); if (!el) return;
+    const og = el.querySelector('.grid'), top = og ? og.scrollTop : 0;
+    document.querySelectorAll('#hdet').forEach(e => e.remove());
+    const { all, list, pf } = heroList(), pickIt = heroPick(list), perks = perksIn(all);
+    const cell = i => `<div class="cell ${pickIt && i.uid === pickIt.uid ? 'sel' : ''} ${S.level < itemReq(i) ? 'low' : ''}" data-act="item" data-u="${i.uid}">${itemIcon(i)}${ownerTag(i.uid)}</div>`;
+    el.innerHTML = `<b>Kho ${SLOTS[UI.slot].name.toLowerCase()}</b> <small>(${list.length}/${all.length} món)</small>
+      ${perks.length ? `<div class="pchips"><button class="${pf === 'all' ? 'on' : ''}" data-act="hperk" data-p="all">Tất cả</button>${perks.map(k => `<button class="${pf === k ? 'on' : ''}" data-act="hperk" data-p="${k}" title="${PERKS[k][1]('x')}">❖ ${PERKS[k][0]} <small>${all.filter(i => ITEMS[i.id].perk === k).length}</small></button>`).join('')}</div>` : ''}
+      <div class="grid">${groupedCells(list, cell, pf === 'all' ? 'set' : 'none').join('') || '<p>Chưa có món nào.</p>'}</div>
+      <div class="detail" id="hdet"></div>`;
+    el.querySelector('.grid').scrollTop = top;
+    heroDetail(pickIt, false);
+  }
+  if (parts.includes('stats')) {
+    const el = document.getElementById('hstats'); if (!el) return;
+    const st = heroStats(UI.hero), sets = Object.entries(setCounts(worn)).filter(([, n]) => n >= 2);
+    el.innerHTML = `<div class="stats">${['hp', 'atk', 'armor', 'pen', 'crit', 'critDmg', 'regen', 'enRegen', 'lifesteal', 'dodge', 'reduce', 'skill', 'goldPct', 'expPct'].map(k => `<div><span>${STAT_NAMES[k]}</span><b>${statValue(k, st[k])}</b></div>`).join('')}</div>
+      ${Object.entries(st.perks).map(([id, v]) => `<p class="perk">❖ ${perkText(id, +v.toFixed(1))}</p>`).join('')}
+      ${sets.map(([k, n]) => `<div class="setbonus"><b>✦ ${SETS[k].name} ${n}/4</b><br>${setBonusText(SETS[k]).map((line, i) => `<span class="${n >= (i ? 4 : 2) ? '' : 'off'}">${line}</span>`).join('<br>')}</div>`).join('')}
+      <ol class="sk">${SKILLS[h.kit].map((s, i) => `<li>${ico(h.kit + (i + 1), 'skill-ico')}<b>${s.name}</b> (☯${SKILL_COST[i]}) — ${skillDesc(s)}${skillStatsHTML(s, i + 1, st, S.level)}</li>`).join('')}</ol>`;
+  }
+  if (parts.includes('tabs')) { const el = document.getElementById('htabs'); if (el) el.innerHTML = heroTabs(); }
+}
+/** Khung chi tiết món đang chọn: mặc/tháo, nâng cấp, khóa, phân giải ngay tại đây. Trên điện thoại hiện thành tấm nổi ở đáy màn. */
+function heroDetail(it, open = true) {
+  const el = document.getElementById('hdet'); if (!el) return;
+  if (!it) { el.innerHTML = ''; el.classList.remove('open'); return; }
+  UI.pick = it.uid;
+  const eq = S.equip[UI.hero] || {}, current = eq[UI.slot] && getItem(eq[UI.slot]), own = ownerOf(it.uid), lock = S.lock || (S.lock = {});
+  el.innerHTML = `<button class="dx" data-act="dclose">✕</button>${itemDetail(it, current)}
+    ${own && own !== UI.hero ? `<p><small>Đang ở ${HEROES[own].name}${S.team.includes(own) ? ` (tướng ${S.team.indexOf(own) + 1})` : ''}</small></p>` : ''}
+    <div class="row"><button class="gold" data-act="equip">${eq[UI.slot] === it.uid ? 'Tháo ra' : 'Mặc vào'}</button>${upButton(it)}</div>
+    <div class="row"><button data-act="hlock">${lock[it.uid] ? '🔓 Mở khóa' : '🔒 Khóa'}</button>${own || lock[it.uid] ? '' : `<button data-act="hsalv">⚗ Phân giải · ${stoneText(salvageOf(it))}</button><button data-act="hsell">Bán · 🪙${fmt(sellPrice(it))}</button>`}</div>`;
+  el.classList.toggle('open', open);
+  // điện thoại: đưa tấm chi tiết ra ngoài khung (khung có hiệu ứng nên không nổi được ở đáy màn)
+  const mobile = matchMedia('(max-width: 660px)').matches;
+  if (mobile && el.parentNode !== app()) app().appendChild(el);
+}
+function heroActions() {
+  const manual = () => { if (S.autoEquip !== false) { S.autoEquip = false; toast('Đã tắt "Tự mặc đồ mới" để giữ lựa chọn của bạn'); } };
+  const pickIt = () => getItem(UI.pick);
+  const remove = (it, gain) => { S.inv = S.inv.filter(x => x !== it); gain(); save(); UI.pick = null; heroRefresh('inv'); };
+  return {
     ...NAV,
-    ...equipActions(heroScreen),
+    ...equipActions(() => heroRefresh('doll', 'inv', 'stats', 'tabs')),
     codex: codexScreen,
-    off: d => { unequip(UI.hero, d.k); if (S.autoEquip !== false) { S.autoEquip = false; toast('Đã tắt "Tự mặc đồ mới" để giữ lựa chọn của bạn'); } save(); heroScreen(); },
-    strip: () => { const n = unequip(UI.hero); if (S.autoEquip !== false) S.autoEquip = false; save(); heroScreen(); toast(`Đã tháo ${n} món`); },
-    sel: d => { UI.hero = d.id; UI.pick = null; heroScreen(); },
-    slot: d => { UI.slot = d.slot; UI.pick = null; heroScreen(); },
-    item: d => { UI.pick = +d.u; heroScreen(); },
-    forge: () => { UI.filter = UI.slot; UI.selItem = pickIt.uid; bagScreen(); },
-    equip: () => {
-      if (eq[UI.slot] === pickIt.uid) delete S.equip[UI.hero][UI.slot];
-      else {
-        if (!equipItem(UI.hero, pickIt.uid)) return toast(`Cần đạt Lv ${itemReq(pickIt)}`);
-        if (ITEMS[pickIt.id].tier >= 6) SFX.rare(3); else SFX.notes([660, 990], 70, 0.18);
-      }
-      if (S.autoEquip !== false) { S.autoEquip = false; toast('Đã tắt "Tự mặc đồ mới" để giữ lựa chọn của bạn'); }
-      save(); heroScreen();
-      const r = document.querySelector('.doll .body').getBoundingClientRect();
-      FX.ring(r.left + r.width / 2, r.top + r.height / 2, TIERS[ITEMS[pickIt.id].tier].color, 150, 0.7);
-      FX.burst(r.left + r.width / 2, r.top + r.height / 2, TIERS[ITEMS[pickIt.id].tier].color, 40, 260, 4);
-    },
     formation: () => formationScreen(heroScreen),
-    ascend: d => { if (ascendHero(d.id)) heroScreen(); },
-  });
+    sel: d => { UI.hero = d.id; UI.pick = null; heroScreen(); },
+    slot: d => { UI.slot = d.slot; UI.pick = null; document.querySelectorAll('#hdoll .eslot').forEach(e => e.classList.toggle('sel', e.dataset.slot === d.slot)); heroRefresh('inv'); },
+    hperk: d => { UI.hperk = d.p; heroRefresh('inv'); },
+    item: (d, el) => {
+      document.querySelectorAll('#hinv .cell.sel').forEach(c => c.classList.remove('sel'));
+      el.classList.add('sel');
+      heroDetail(getItem(+d.u));
+    },
+    dclose: () => document.getElementById('hdet').classList.remove('open'),
+    off: d => { unequip(UI.hero, d.k); manual(); save(); heroRefresh('doll', 'inv', 'stats', 'tabs'); },
+    strip: () => { const n = unequip(UI.hero); if (S.autoEquip !== false) S.autoEquip = false; save(); heroRefresh('doll', 'inv', 'stats', 'tabs'); toast(`Đã tháo ${n} món`); },
+    equip: () => {
+      const it = pickIt(), eq = S.equip[UI.hero] || {};
+      if (!it) return;
+      if (eq[UI.slot] === it.uid) delete S.equip[UI.hero][UI.slot];
+      else {
+        if (!equipItem(UI.hero, it.uid)) return toast(`Cần đạt Lv ${itemReq(it)}`);
+        if (ITEMS[it.id].tier >= 6) SFX.rare(3); else SFX.notes([660, 990], 70, 0.18);
+      }
+      manual(); save();
+      heroRefresh('doll', 'stats', 'tabs');
+      // chỉ cập nhật huy hiệu số trong lưới và khung chi tiết
+      document.querySelectorAll('#hinv .cell').forEach(c => { const u = +c.dataset.u; c.querySelector('em.own')?.remove(); c.insertAdjacentHTML('beforeend', ownerTag(u)); });
+      heroDetail(it, document.getElementById('hdet').classList.contains('open'));
+      const r = document.querySelector('.doll .body').getBoundingClientRect();
+      FX.ring(r.left + r.width / 2, r.top + r.height / 2, TIERS[ITEMS[it.id].tier].color, 150, 0.7);
+      FX.burst(r.left + r.width / 2, r.top + r.height / 2, TIERS[ITEMS[it.id].tier].color, 40, 260, 4);
+    },
+    up: () => {
+      const it = pickIt(); if (!it) return;
+      const open = document.getElementById('hdet').classList.contains('open');
+      if (!upgradeItem(it, () => document.querySelector('#hdet .icon'))) return;
+      const cellEl = document.querySelector(`#hinv .cell[data-u="${it.uid}"]`);
+      if (cellEl) cellEl.innerHTML = itemIcon(it) + ownerTag(it.uid);
+      heroDetail(it, open);
+      if (ownerOf(it.uid) === UI.hero) heroRefresh('doll', 'stats');
+    },
+    hlock: () => { const it = pickIt(), lock = S.lock || (S.lock = {}); if (lock[it.uid]) delete lock[it.uid]; else lock[it.uid] = 1; save(); heroDetail(it, document.getElementById('hdet').classList.contains('open')); },
+    hsalv: () => { const it = pickIt(), st = salvageOf(it); const go = () => remove(it, () => { st.forEach((n, i) => { S.stones[i] += n; }); toast(`Phân giải ${ITEMS[it.id].name}: ${stoneText(st)}`); });
+      if (it.q >= 3 || ITEMS[it.id].set !== null || it.plus >= 3 || ITEMS[it.id].tier >= 6) modal(`<h3>Phân giải ${ITEMS[it.id].name}?</h3><p>Nhận ${stoneText(st)}. Không lấy lại được.</p><div class="row"><button data-m="no">Giữ lại</button><button class="gold" data-m="yes">Phân giải</button></div>`, { yes: go }); else go(); },
+    hsell: () => { const it = pickIt(), g = sellPrice(it); const go = () => remove(it, () => { S.gold += g; toast(`Đã bán ${ITEMS[it.id].name} · +🪙${fmt(g)}`); });
+      if (it.q >= 2 || ITEMS[it.id].set !== null || it.plus) modal(`<h3>Bán ${ITEMS[it.id].name}?</h3><p>Không lấy lại được.</p><div class="row"><button data-m="no">Giữ lại</button><button class="gold" data-m="yes">Bán</button></div>`, { yes: go }); else go(); },
+    ascend: d => { if (ascendHero(d.id)) heroRefresh('doll', 'stats'); },
+  };
 }
 
 /* ----- Sổ trang bị: xem toàn bộ đồ trong game ----- */

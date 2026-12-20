@@ -64,17 +64,17 @@ function usePotion(battle, k) {
   track('potion'); save(); battle.renderPotions(); battle.updateUI && battle.updateUI();
 }
 
-/* ----- Đột phá tướng: tiêu Hồn Tinh + vàng, mỗi bậc +4% máu/công/giáp ----- */
+/* ----- Đột phá tướng: chỉ tiêu Hồn Tinh, mỗi bậc +4% máu/công/giáp ----- */
 const ASC_MAX = 10, ASC_STEP = 0.04;
 const ascLevel = id => (S && S.ascend && S.ascend[id]) || 0;
-const ascCost = id => { const a = ascLevel(id); return { gold: Math.round(heroGold(Math.max(10, S.level)) * 0.12 * (a + 1)), souls: Math.round(3 * Math.pow(a + 1, 1.5)) }; };
+const ascCost = id => { const a = ascLevel(id); return { souls: Math.round(3 * Math.pow(a + 1, 1.5)) }; };
 function ascendHero(id) {
   ensureExtras();
   const a = ascLevel(id);
   if (a >= ASC_MAX) return toast('Đã đột phá tối đa');
   const c = ascCost(id);
-  if (S.souls < c.souls || S.gold < c.gold) return toast(`Cần 💠 ${c.souls} Hồn Tinh và 🪙 ${fmt(c.gold)}`);
-  S.souls -= c.souls; S.gold -= c.gold; S.ascend[id] = a + 1;
+  if (S.souls < c.souls) return toast(`Cần 💠 ${c.souls} Hồn Tinh`);
+  S.souls -= c.souls; S.ascend[id] = a + 1;
   track('ascend'); save(); SFX.rare(2);
   toast(`✦ ${HEROES[id].name} đột phá bậc ${a + 1}! (+${Math.round((a + 1) * ASC_STEP * 100)}% máu/công/giáp)`);
   return true;
@@ -85,7 +85,7 @@ function ascendHTML(id) {
   const a = ascLevel(id), c = ascCost(id);
   return `<div class="ascend"><span class="astars">${'✦'.repeat(a)}<i>${'✧'.repeat(ASC_MAX - a)}</i></span>
     <small>Đột phá ${a}/${ASC_MAX} · +${Math.round(a * ASC_STEP * 100)}% máu/công/giáp · có 💠 ${fmt(S.souls)}</small>
-    ${a < ASC_MAX ? `<button class="${S.souls >= c.souls && S.gold >= c.gold ? 'gold' : ''}" data-act="ascend" data-id="${id}">✦ Đột phá: 💠${c.souls} + 🪙${fmt(c.gold)}</button>` : '<b>Đã tối đa</b>'}</div>`;
+    ${a < ASC_MAX ? `<button class="${S.souls >= c.souls ? 'gold' : ''}" data-act="ascend" data-id="${id}">✦ Đột phá: 💠 ${c.souls} Hồn Tinh</button>` : '<b>Đã tối đa</b>'}</div>`;
 }
 
 /* ----- Điểm danh 7 ngày ----- */
