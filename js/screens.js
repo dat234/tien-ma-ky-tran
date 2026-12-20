@@ -258,7 +258,15 @@ function heroActions() {
     codex: codexScreen,
     formation: () => formationScreen(heroScreen),
     sel: d => { UI.hero = d.id; UI.pick = null; heroScreen(); },
-    slot: d => { UI.slot = d.slot; UI.pick = null; document.querySelectorAll('#hdoll .eslot').forEach(e => e.classList.toggle('sel', e.dataset.slot === d.slot)); heroRefresh('inv'); },
+    // bấm ô trên hình tướng: món đang mặc hiện chi tiết ngay; ô trống thì cuộn xuống kho để chọn đồ
+    slot: d => {
+      UI.slot = d.slot; UI.pick = null;
+      document.querySelectorAll('#hdoll .eslot').forEach(e => e.classList.toggle('sel', e.dataset.slot === d.slot));
+      heroRefresh('inv');
+      const it = getItem((S.equip[UI.hero] || {})[d.slot]);
+      if (it) heroDetail(it, true);
+      else document.getElementById('hinv').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
     hperk: d => { UI.hperk = d.p; heroRefresh('inv'); },
     item: (d, el) => {
       document.querySelectorAll('#hinv .cell.sel').forEach(c => c.classList.remove('sel'));
