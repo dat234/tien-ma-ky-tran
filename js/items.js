@@ -161,7 +161,7 @@ const SETS = [
   GENESIS('Đại Đạo Vô Song', 'bow', ['#f0fff8', '#0a4a3a', '#8affd8'], { critDmg: 60, penPct: 38 }, { sunpierce: 1, sunder: 6, combo: 30 }, ['Đại Đạo Phá Thiên Cung', 'Vô Song Thiên Y', 'Vô Song Lăng Vân Khố', 'Đại Đạo Vô Song Giới'], 'pen'),
 ];
 const setBonusText = s => [
-  `2 món: ${Object.entries(s.two).map(([k, v]) => `${STAT_NAMES[k]} +${v}${PERCENT_STATS.has(k) ? '%' : ''}`).join(', ')}`,
+  `2 món: ${Object.entries(s.two).map(([k, v]) => `${STAT_NAMES[k].replace(/ %$/, '')} +${v}${PERCENT_STATS.has(k) ? '%' : ''}`).join(', ')}`,
   `4 món: ${s.stat ? `x2 ${STAT_NAMES[s.stat]}${s.stat === 'crit' ? ' (dư trên 100% thành ST chí mạng)' : ''} · ` : ''}${Object.entries(s.perks).map(([k, v]) => perkText(k, v)).join(' · ')}`,
 ];
 

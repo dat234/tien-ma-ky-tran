@@ -26,6 +26,12 @@ function ownerTag(uid) {
 const itemGroup = (it, mode) => { const d = ITEMS[it.id]; return mode === 'tier' ? 't' + d.tier : mode === 'perk' ? (d.perk ? 'p' + d.perk : 'z') : d.set !== null ? 's' + d.set : mode === 'fam' && d.fam ? 'f' + d.fam : d.perk ? 'p' + d.perk : 'z'; };
 const FAM_ITEM = {}; for (const d of Object.values(ITEMS)) if (d.fam && !FAM_ITEM[d.fam]) FAM_ITEM[d.fam] = d;
 const SLOT_ORDER = Object.keys(SLOTS);
+/** Mô tả ngắn tác dụng bộ (bấm vào để xem đầy đủ). */
+function setShort(s) {
+  const two = Object.entries(s.two).map(([k, v]) => `${STAT_NAMES[k].replace(/ %$/, '')} +${v}${PERCENT_STATS.has(k) ? '%' : ''}`).join(', ');
+  const four = [s.stat ? `x2 ${STAT_NAMES[s.stat]}` : '', ...Object.keys(s.perks).map(k => PERKS[k][0])].filter(Boolean).join(', ');
+  return `<details class="gdesc"><summary><b>2 món:</b> ${two} · <b>4 món:</b> ${four}</summary>${setBonusText(s).join('<br>')}</details>`;
+}
 const groupName = g => g[0] === 's' ? `<span style="color:${SETS[+g.slice(1)].pal[2]}">✦ Bộ ${SETS[+g.slice(1)].name}</span>`
   : g[0] === 'p' ? `❖ ${PERKS[g.slice(1)][0]} <small>${PERKS[g.slice(1)][1]('x')}</small>`
   : g[0] === 't' ? `<span style="color:${TIERS[+g.slice(1)].color}">◆ ${TIERS[+g.slice(1)].name}</span>`
@@ -42,7 +48,9 @@ function groupedCells(list, cell, mode = 'set') {
   return [...groups.keys()].sort((a, b) => rank(b) - rank(a)).flatMap(g => {
     const arr = groups.get(g), whole = mode === 'fam' && (g[0] === 's' || g[0] === 'f');
     if (whole) arr.sort((a, b) => bySlot(a, b) || 0);
-    return [`<h5 class="ghead">${groupName(g)} <small>(${arr.length})</small>${whole ? slotsHave(arr) : ''}</h5>`, ...arr.map(cell)];
+    const desc = g[0] === 's' ? setShort(SETS[+g.slice(1)])
+      : g[0] === 'f' ? `<div class="gdesc">Đồ thường, không có hiệu ứng bộ${(ps => ps.length ? ` · thuộc tính riêng: ${ps.map(k => PERKS[k][0]).join(', ')}` : '')(perksIn(arr))}</div>` : '';
+    return [`<h5 class="ghead">${groupName(g)} <small>(${arr.length})</small>${whole ? slotsHave(arr) : ''}${desc}</h5>`, ...arr.map(cell)];
   });
 }
 /** Các thuộc tính đặc biệt có trong danh sách đồ (để lọc). */

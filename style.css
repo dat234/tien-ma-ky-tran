@@ -920,3 +920,10 @@ em.own.n1 { background: #ffd24a; } em.own.n2 { background: #6fd0ff; } em.own.n3 
 .grid h5.ghead .gslots { margin-left: 6px; white-space: nowrap; }
 .grid h5.ghead .gslots b { display: inline-block; margin-right: 3px; padding: 0 5px; border-radius: 6px; font-size: 10px; font-weight: 600; color: #8f84a8; border: 1px solid #ffffff22; }
 .grid h5.ghead .gslots b.on { color: #140a22; background: #7cff9a; border-color: #7cff9a; }
+.grid h5.ghead .gdesc { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: #cfc4e6; line-height: 1.35; }
+.grid h5.ghead details.gdesc summary { cursor: pointer; list-style: none; }
+.grid h5.ghead details.gdesc summary::-webkit-details-marker { display: none; }
+.grid h5.ghead details.gdesc summary::after { content: ' ▸ chi tiết'; color: var(--gold); font-size: 10px; }
+.grid h5.ghead details.gdesc[open] summary::after { content: ' ▾'; }
+.grid h5.ghead details.gdesc[open] { padding: 4px 6px; border-radius: 8px; background: #ffffff0d; }
+.grid h5.ghead details.gdesc b { color: #ffe39a; font-weight: 600; }
