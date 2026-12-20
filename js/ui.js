@@ -155,6 +155,7 @@ function titleScreen() {
       <img class="circle" src="${spriteURL('2')}" alt="">
       <h1>Tiên Ma Kỳ Trận</h1>
       <p>Ghép ngọc đối kháng · Tu tiên giao hội ma pháp</p>
+      <small class="ver">Bản ${typeof GAME_VER !== 'undefined' ? GAME_VER : '?'}</small>
       <div class="accounts">${list.map(row).join('') || '<p>Chưa có tài khoản nào.</p>'}</div>
       <div class="col">
         <button class="big ${list.length ? '' : 'gold'}" data-act="new">＋ Tạo tài khoản mới</button>

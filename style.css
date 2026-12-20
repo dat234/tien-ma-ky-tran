@@ -927,3 +927,4 @@ em.own.n1 { background: #ffd24a; } em.own.n2 { background: #6fd0ff; } em.own.n3 
 .grid h5.ghead details.gdesc[open] summary::after { content: ' ▾'; }
 .grid h5.ghead details.gdesc[open] { padding: 4px 6px; border-radius: 8px; background: #ffffff0d; }
 .grid h5.ghead details.gdesc b { color: #ffe39a; font-weight: 600; }
+.ver { display: block; opacity: .55; font-size: 11px; margin-top: -4px; }
