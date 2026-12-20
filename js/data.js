@@ -99,7 +99,8 @@ const BALANCE = {
   upgradeStep: 0.15,        // mỗi cấp nâng trang bị tăng bấy nhiêu chỉ số
   shieldCut: 0.5,           // Lôi Thuẫn giảm bấy nhiêu sát thương mỗi đòn
   questBoost: 0.3,          // quái nhiệm vụ mạnh hơn quái đi săn tối đa bấy nhiêu
-  frenzyAfter: 90,          // sau ngần này giây, sát thương hai bên tăng dần để trận không kéo vô tận
+  frenzyAfter: 60,          // sau ngần này giây, sát thương hai bên tăng dần và hồi máu giảm dần để trận không kéo vô tận
+  frenzyRamp: 40,           // cứ ngần này giây bạo tẩu, sát thương tăng thêm x1 (60s: x1 → 100s: x2 → 140s: x3)
   questLevelGap: 2,         // được nhận nhiệm vụ khi thấp hơn cấp quái tối đa bấy nhiêu
   autoInterval: 1.5,        // giây giữa hai nước đi của Auto
   moveInterval: { normal: 1.6, elite: 1.4, leader: 1.25, boss: 1.1, rival: 1.45 },   // giây giữa hai nước đi của quái

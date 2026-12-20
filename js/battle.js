@@ -261,7 +261,7 @@ class Battle {
   targetOf(side) { return this.active(side.foe); }
   alive(side) { return side.units.some(u => u.hp > 0); }
   /** Linh khí bạo tẩu: trận càng kéo dài, đòn đánh của cả hai bên càng mạnh. */
-  frenzy() { return 1 + Math.max(0, this.time - BALANCE.frenzyAfter) / 90; }
+  frenzy() { return 1 + Math.max(0, this.time - BALANCE.frenzyAfter) / BALANCE.frenzyRamp; }
   penBuff(side) { return Math.min(BALANCE.penBuffCap, this.buff(side, 'pen')); }
   buff(side, k) { return side.buffs.reduce((s, b) => s + (b.k === k ? b.v : 0), 0); }
   addBuff(side, id, k, v, t) {
@@ -363,7 +363,8 @@ class Battle {
   heal(side, unit, amount, quiet) {
     if (unit.hp <= 0) return;
     const before = unit.hp;
-    unit.hp = Math.min(unit.max, unit.hp + amount * (unit.woundT > 0 ? 1 - unit.wound / 100 : 1));
+    // linh khí bạo tẩu: hồi máu yếu dần theo thời gian để hai bên không hồi mãi
+    unit.hp = Math.min(unit.max, unit.hp + amount * (unit.woundT > 0 ? 1 - unit.wound / 100 : 1) / this.frenzy());
     if (!quiet && unit.hp - before >= 1) { const [x, y] = this.pos(side, unit); FX.text(x + 30, y, `+${fmt(unit.hp - before)}`, '#6dff9b', 18); }
   }
   gainEnergy(side, actor, amount) {
@@ -933,7 +934,7 @@ class Battle {
   /* ----- Vòng lặp ----- */
   tick(dt) {
     if (this.over || this.paused) return;
-    if (this.time <= BALANCE.frenzyAfter && this.time + dt > BALANCE.frenzyAfter) FX.banner('Linh khí bạo tẩu — sát thương tăng dần!', '#ff8a5a');
+    if (this.time <= BALANCE.frenzyAfter && this.time + dt > BALANCE.frenzyAfter) FX.banner('Linh khí bạo tẩu — sát thương tăng, hồi máu giảm dần!', '#ff8a5a');
     this.time += dt;
     if (this.swapCd > 0) this.swapCd -= dt;
     for (const side of [this.P, this.E]) {
