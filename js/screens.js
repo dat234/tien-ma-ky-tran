@@ -245,9 +245,8 @@ function heroDetail(it, open = true) {
     <div class="row"><button class="gold" data-act="equip">${eq[UI.slot] === it.uid ? 'Tháo ra' : 'Mặc vào'}</button>${upButton(it)}</div>
     <div class="row"><button data-act="hlock">${lock[it.uid] ? '🔓 Mở khóa' : '🔒 Khóa'}</button>${own || lock[it.uid] ? '' : `<button data-act="hsalv">⚗ Phân giải · ${stoneText(salvageOf(it))}</button><button data-act="hsell">Bán · 🪙${fmt(sellPrice(it))}</button>`}</div>`;
   el.classList.toggle('open', open);
-  // điện thoại: đưa tấm chi tiết ra ngoài khung (khung có hiệu ứng nên không nổi được ở đáy màn)
-  const mobile = matchMedia('(max-width: 660px)').matches;
-  if (mobile && el.parentNode !== app()) app().appendChild(el);
+  // đưa khung chi tiết ra ngoài panel (panel có hiệu ứng nên khung không nổi cố định được)
+  if (el.parentNode !== app()) app().appendChild(el);
 }
 function heroActions() {
   const manual = () => { if (S.autoEquip !== false) { S.autoEquip = false; toast('Đã tắt "Tự mặc đồ mới" để giữ lựa chọn của bạn'); } };
